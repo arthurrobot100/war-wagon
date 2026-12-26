@@ -206,7 +206,7 @@ function stage() {
   const v = game.view, p = v.phase, hosting = !!game.world;
   if (p !== screen) {
     screen = p; const riding = p === 'ride' || p === 'over', keeper = game.seat === 'inside'; storyPanel = -1;
-    $('inside').hidden = !(riding && keeper); $('roof').hidden = riding && keeper; $('hud').hidden = !(riding && !keeper);
+    $('inside').hidden = !(riding && keeper); $('roof').hidden = riding && keeper; $('hud').hidden = !(riding && !keeper); $('hud').style.justifyContent = game.seat === 'back' ? 'flex-end' : 'flex-start';
     $('campbox').hidden = p !== 'camp'; $('storybox').hidden = p !== 'story'; $('overbox').hidden = p !== 'over';
     $('campcode').hidden = $('camprow').hidden = !hosting; $('skip').hidden = !hosting; $('overrow').hidden = !hosting; $('overw').hidden = hosting;
     if (p === 'over' && v.over) {

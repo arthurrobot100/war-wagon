@@ -2,7 +2,7 @@
 // draws a View (view.js), which follows the updates and fills in the movement between them.
 //
 // Distances are measured from the middle of the wagon: plus is ahead (front), minus is behind (back).
-import { VERSION, WAGON, NIGHTS, UNLOCK, ENEMIES, WOLVES, ROCKS, FIRE, REPAIR, BOW, DROPS, STORY, DWARVES, FORGE, REPAIRS, HEALER, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
+import { VERSION, WAGON, NIGHTS, UNLOCK, ENEMIES, WOLVES, ROCKS, SPARKS, FIRE, REPAIR, BOW, DROPS, STORY, DWARVES, FORGE, REPAIRS, HEALER, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
 import { ARTIFACTS, forSeat } from './artifacts.js';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -136,6 +136,8 @@ export class World {
     if (this.hp[part] <= 0) { this.over = { won: false, part, why, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round), left: Math.max(0, Math.round(NIGHTS.seconds - this.t)) }; this.phase = 'over'; }
   }
   wound(s, n) { if (this.down[s] > 0 || this.ward > 0) return; this.crew[s] -= n * .6 ** this.has(s, 'hide'); if (this.crew[s] <= 0) { this.crew[s] = 0; this.down[s] = SHOOTER.downFor; this.event({ k: 'fell', who: s }); } }
+  /* did that bite start a fire? */
+  spark(part, e) { if (this.ward > 0 || this.fires[part] > 0) return; if (Math.random() < (e.lit ? SPARKS.flaming : SPARKS[e.k] || 0) * (this.hp[part] < this.most / 2 ? SPARKS.damaged : 1)) { this.ignite(part); e.lit = false; } }
   ignite(part) { this.fires[part] = Math.max(this.fires[part], FIRE.starts); this.event({ k: 'fire', part }); }
   win() { this.phase = 'over'; this.over = { won: true, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round) }; }
 
@@ -147,7 +149,7 @@ export class World {
     for (const l of this.loot) { l.t -= dt; l.x += Math.sign(l.x) * 12 * dt; } this.loot = this.loot.filter(l => l.t > 0);
     this.fires.forEach((f, p) => { if (f > 0) { this.fires[p] = Math.min(FIRE.most, f + FIRE.grows * dt); this.damage(p, f * FIRE.hurts * (this.has('inside', 'sand') ? .5 : 1) * dt, 'fire'); } }); if (this.phase !== 'ride') return;
     if (this.practice) { this.practiceStep(dt); return; }
-    if (this.t > this.rockAt) { this.rockAt = this.t + rand(ROCKS.minGap, ROCKS.maxGap); const part = Math.random() < ROCKS.middleChance ? 1 : Math.random() < .5 ? 0 : 2; this.event({ k: 'bump', part }); this.damage(part, ROCKS.damage, 'rocks'); if (this.open('fire') && Math.random() < ROCKS.lantern) this.ignite(part); for (const s of BOWS) this.wound(s, SHOOTER.rock); }
+    if (this.t > this.rockAt) { this.rockAt = this.t + rand(ROCKS.minGap, ROCKS.maxGap); const part = Math.random() < ROCKS.middleChance ? 1 : Math.random() < .5 ? 0 : 2; this.event({ k: 'bump', part }); this.damage(part, ROCKS.damage, 'rocks'); if (Math.random() < (this.open('fire') ? ROCKS.lanternLater : ROCKS.lantern)) this.ignite(part); for (const s of BOWS) this.wound(s, SHOOTER.rock); }
     const lastNight = this.night === UNLOCK.boss, late = !lastNight && this.t > NIGHTS.seconds - 8;
     if (this.t > this.spawnAt && !late) { const push = this.t > NIGHTS.seconds * .66 && !lastNight ? NIGHTS.lastPush : 1; this.spawnAt = this.t + this.plan.every * push * (this.road === 1 ? FORK.safe : this.road === 2 ? FORK.rough : 1) * rand(.7, 1.3); const k = this.choose(); this.spawn(k); if (k === 'b') this.spawn(k); }
     const at = NIGHTS.packsAt[this.packs]; if (this.plan.pack && at && this.t > at - NIGHTS.packWarn) { if (!this.pack) { this.pack = { side: Math.random() < .5 ? -1 : 1 }; this.event({ k: 'pack', side: this.pack.side }); } if (this.t > at) { for (let k = 0; k < this.plan.pack; k++) this.spawn('w', this.pack.side, k * 36); this.packs++; this.pack = null; } }
@@ -158,17 +160,17 @@ export class World {
   choose() { let q = Math.random(); for (const [k, n] of Object.entries(this.plan.mix)) if ((q -= n) < 0) return k; return 'w'; }
   spawn(k, side = Math.random() < .5 ? -1 : 1, off = 0) {
     const K = ENEMIES[k], e = { id: this.nextId++, k, x: side * (WOLVES.startsAt + off), y: 0, hp: K.health, v: K.speed * rand(.86, 1.16) + this.night * 2, st: 'run', b: 0, chill: 0 };
-    if (k === 'b') { e.y = rand(190, 235); e.st = 'in'; e.tx = rand(-50, 50); } if (k === 'i') { e.part = Math.random() * 3 | 0; if (e.part === 0) e.x = -Math.abs(e.x); if (e.part === 2) e.x = Math.abs(e.x); e.y = rand(60, 110); e.st = 'in'; } this.foes.push(e); return e;
+    if (k === 'b') { e.y = rand(190, 235); e.st = 'in'; e.tx = rand(-50, 50); e.lit = Math.random() < SPARKS.flamingBats; } if (k === 'i') { e.part = Math.random() * 3 | 0; if (e.part === 0) e.x = -Math.abs(e.x); if (e.part === 2) e.x = Math.abs(e.x); e.y = rand(60, 110); e.st = 'in'; } this.foes.push(e); return e;
   }
   foe(e, dt) {
     const K = ENEMIES[e.k], side = Math.sign(e.x) || 1; if (e.chill > 0) e.chill -= dt; const q = dt * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? .5 : 1);
     if (!K.fly) {
       if (e.st === 'run') { e.x -= side * e.v * q; if (Math.abs(e.x) <= WOLVES.bitesAt + (e.id % 4) * 13) { e.st = 'bite'; e.b = K.every * .6; } }
-      else if ((e.b -= q) <= 0) { e.b = K.every; const part = side > 0 ? 2 : 0, s = side > 0 ? 'front' : 'back'; this.event({ k: 'bite', w: e.id, part }); this.damage(part, K.bite, e.k); if (K.shakes) this.damage(1, K.shakes, e.k); this.wound(s, e.k === 'd' ? SHOOTER.direBite : SHOOTER.bite); const th = this.has(s, 'thorns'); if (th) this.strike(e, th, s); }
+      else if ((e.b -= q) <= 0) { e.b = K.every; const part = side > 0 ? 2 : 0, s = side > 0 ? 'front' : 'back'; this.event({ k: 'bite', w: e.id, part }); this.damage(part, K.bite, e.k); this.spark(part, e); if (K.shakes) this.damage(1, K.shakes, e.k); this.wound(s, e.k === 'd' ? SHOOTER.direBite : SHOOTER.bite); const th = this.has(s, 'thorns'); if (th) this.strike(e, th, s); }
     } else if (e.k === 'b') {
       if (e.st === 'in') { e.x += clamp(e.tx - e.x, -e.v * q, e.v * q); e.y += (215 - e.y) * q; if (Math.abs(e.x - e.tx) < 3) { e.st = 'hover'; e.b = rand(...K.hover); } }
       else if (e.st === 'hover') { e.y += (215 - e.y) * q * 3; if ((e.b -= q) <= 0) e.st = 'dive'; }
-      else if (e.st === 'dive') { e.y -= K.dive * q; if (e.y <= 140) { e.y = 140; this.event({ k: 'bite', w: e.id, part: 1 }); this.damage(1, K.bite, 'b'); const have = this.stash.flatMap((n, k) => n > 0 ? [k] : []); if (this.open('steal') && have.length && Math.random() < .5) { e.got = pick(have); this.stash[e.got]--; e.st = 'flee'; this.event({ k: 'steal', l: e.got }); } else { e.st = 'rise'; e.tx = rand(-50, 50); } } }
+      else if (e.st === 'dive') { e.y -= K.dive * q; if (e.y <= 140) { e.y = 140; this.event({ k: 'bite', w: e.id, part: 1 }); this.damage(1, K.bite, 'b'); this.spark(1, e); const have = this.stash.flatMap((n, k) => n > 0 ? [k] : []); if (this.open('steal') && have.length && Math.random() < .5) { e.got = pick(have); this.stash[e.got]--; e.st = 'flee'; this.event({ k: 'steal', l: e.got }); } else { e.st = 'rise'; e.tx = rand(-50, 50); } } }
       else if (e.st === 'rise') { e.y += 170 * q; if (e.y > 210) { e.st = 'in'; } }
       else { e.x += (e.tx < 0 ? -1 : 1) * e.v * .8 * q; e.y += 26 * q; if (Math.abs(e.x) > 470) e.hp = 0; }
     } else if (e.k === 'i') {
@@ -213,7 +215,7 @@ export class World {
     const T = this.practice ? PRACTICE : FORK;
     return {
       ph: this.phase, pz: this.paused ? 1 : 0, p: this.practice ? 1 : 0, d: r1(this.dist), hp: this.hp.map(r1), mx: this.most, aim: [this.aim.front, this.aim.back], n: this.night, nt: r1(this.t), st: r1(this.storyT), ar: ALL.map(s => this.arts[s]),
-      e: this.foes.map(e => [e.id, e.k, r1(e.x), r1(e.y), r1(e.hp), (e.st === 'bite' || e.st === 'dive' ? 1 : 0) + (e.chill > 0 ? 2 : 0) + (e.got != null ? 4 : 0), ENEMIES[e.k].fly ? 0 : Math.round(e.v * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? .5 : 1))]),
+      e: this.foes.map(e => [e.id, e.k, r1(e.x), r1(e.y), r1(e.hp), (e.st === 'bite' || e.st === 'dive' ? 1 : 0) + (e.chill > 0 ? 2 : 0) + (e.got != null ? 4 : 0) + (e.lit ? 8 : 0), ENEMIES[e.k].fly ? 0 : Math.round(e.v * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? .5 : 1))]),
       l: this.loot.map(l => [l.id, l.k, r1(l.x), l.y, r1(l.t)]), s: this.stash, am: [this.ammo.front, this.ammo.back], fi: this.fires.map(r1), pk: this.pack ? this.pack.side : 0,
       dw: this.dwarves.map(d => [d.id, d.trade, d.at, d.slot, r1(Math.max(0, d.busy)), ...d.stars, ...d.xp.map((x, k) => d.stars[k] >= 3 ? 1 : Math.round(x / DWARVES.learn[d.stars[k]] * 100) / 100)]), fg: [r1(this.forge), this.forging], cr: [this.crew.front, this.crew.back].map(Math.round), dn: [r1(this.down.front), r1(this.down.back)],
       bo: [r1(this.haste), r1(this.frost), r1(this.ward), r1(this.swift)], fk: this.fork ? [this.fork.id, this.fork.lit ? 1 : 0, this.fork.solved ? 1 : 0, r1(T.choiceAt - this.t)] : null, rd: [this.road, r1(this.roadT)], ch: this.charm ? [this.charm.id, this.charm.which] : null,

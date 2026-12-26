@@ -19,7 +19,7 @@ const ABOUT = ['Turns silver into better bolts for both crossbows', 'Heals the s
 
 export function dwarvesBench(root, input) {
   let picked = 0, view = null, key = '';
-  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k][0]}</b><small>${MAKES[k][2]}</small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}</b><span class="about">${ABOUT[at]}</span><span class="now" data-info="${at}"></span></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
+  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k][0]}</b><small>uses ${MAKES[k][2]}</small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}</b><span class="about">${ABOUT[at]}</span><span class="now" data-info="${at}"></span></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
   const slots = [...root.querySelectorAll('.slot')], infos = [...root.querySelectorAll('[data-info]')], making = root.querySelector('.making'), kinds = [...root.querySelectorAll('[data-make]')];
   kinds.forEach(b => b.onclick = () => { input.make = +b.dataset.make; play('swap'); });
   root.onclick = e => {

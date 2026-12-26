@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 5;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 6;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -41,8 +41,10 @@ export const ENEMIES = {
 };
 export const WOLVES = { startsAt: 440, bitesAt: 140 };
 
-export const ROCKS = { firstAfter: 18, minGap: 16, maxGap: 27, damage: 8, middleChance: .5, lantern: .45 };
+export const ROCKS = { firstAfter: 18, minGap: 16, maxGap: 27, damage: 8, middleChance: .5, lantern: .12, lanternLater: .45 };
 
+/* Any bite can start a fire. These are chances for each bite; a part below half health catches twice as easily. */
+export const SPARKS = { w: .015, d: .015, a: .025, b: .03, flaming: .45, flamingBats: .35, damaged: 2 };   // flamingBats: how many bats carry a flame
 export const FIRE = { starts: 5, grows: .5, most: 10, hurts: .42, tap: .5, crew: .2 };   // a fire's size goes from 0 to 10; each point hurts this much a second
 
 export const REPAIR = {

@@ -96,6 +96,7 @@ export function gem(g, k, x, y, s = 1) {
 export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); }
 function bar(g, x, y, l, part) { box(g, INK, x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', x - l / 2, y, l * Math.max(0, part), 4, 2); }
 function bat(g, e) {
+  if (e.lit) { const x = e.x, t = -e.y + 14, k = Math.sin(e.step * 1.3) * 4; dot(g, '#ff8a2a2e', x, t, 34); poly(g, '#ff7a1f', x - 13, t - 8, x - 9, t + 16 + k, x - 3, t + 8, x + 1, t + 27 - k, x + 6, t + 9, x + 11, t + 17 + k, x + 13, t - 8); poly(g, '#ffe08a', x - 6, t - 6, x - 2, t + 9, x + 1, t + 14 - k, x + 7, t - 6); }
   const f = Math.sin(e.step * 1.7) * 13, c = e.flash > 0 ? '#fff' : e.carrying ? '#8a6a2e' : '#6b3a5a', y = -e.y; const wing = (d, k) => poly(g, d, e.x, y - 4 * k, e.x - 14, y - 12 - f * .4, e.x - 36, y - 8 - f, e.x - 27, y + 3 - f * .4, e.x - 15, y + 6, e.x, y + 13 * k, e.x + 15, y + 6, e.x + 27, y + 3 - f * .4, e.x + 36, y - 8 - f, e.x + 14, y - 12 - f * .4);
   g.lineJoin = 'round'; wing(INK, 1.4); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); wing(c, 1); dot(g, c, e.x, y - 2, 9); poly(g, c, e.x - 8, y - 8, e.x - 6, y - 17, e.x - 1, y - 10); poly(g, c, e.x + 8, y - 8, e.x + 6, y - 17, e.x + 1, y - 10); dot(g, '#ffd23e', e.x - 3.5, y - 4, 2.2); dot(g, '#ffd23e', e.x + 3.5, y - 4, 2.2); if (e.carrying) dot(g, '#ffe9a0', e.x, y + 15, 6); if (e.cold) dot(g, '#a9e2ff55', e.x, y, 20);
 }

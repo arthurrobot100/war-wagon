@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=12","./artifacts.js":"./artifacts.js?v=12","./connect.js":"./connect.js?v=12","./world.js":"./world.js?v=12","./view.js":"./view.js?v=12","./roof.js":"./roof.js?v=12","./inside.js":"./inside.js?v=12","./looks.js":"./looks.js?v=12","./story.js":"./story.js?v=12","./sounds.js":"./sounds.js?v=12","./bench-dwarves.js":"./bench-dwarves.js?v=12","./bench-potions.js":"./bench-potions.js?v=12","./bench-runes.js":"./bench-runes.js?v=12"}}
+{"imports":{"./rules.js":"./rules.js?v=13","./artifacts.js":"./artifacts.js?v=13","./connect.js":"./connect.js?v=13","./world.js":"./world.js?v=13","./view.js":"./view.js?v=13","./roof.js":"./roof.js?v=13","./inside.js":"./inside.js?v=13","./looks.js":"./looks.js?v=13","./story.js":"./story.js?v=13","./sounds.js":"./sounds.js?v=13","./bench-dwarves.js":"./bench-dwarves.js?v=13","./bench-potions.js":"./bench-potions.js?v=13","./bench-runes.js":"./bench-runes.js?v=13"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -111,10 +111,11 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
     <button class="go" id="join">Join</button>
   </form>
   <p id="msg" role="status"></p>
+  <p class="ver" style="opacity:.7;font-size:14px;margin:10px 0 0"></p>
 </div></main>
 
 <div id="game" hidden>
-  <div id="bar"><b class="code" id="barcode"></b><b id="when" hidden></b><div id="who"></div><button id="snd">Sound on</button><button id="full" hidden>Full screen</button><button id="pause" hidden>Pause</button><button id="camp" hidden>Back to camp</button><button id="leave">Leave</button></div>
+  <div id="bar"><b class="code" id="barcode"></b><b id="when" hidden></b><div id="who"></div><small class="ver" style="opacity:.75;white-space:nowrap"></small><button id="snd">Sound on</button><button id="full" hidden>Full screen</button><button id="pause" hidden>Pause</button><button id="camp" hidden>Back to camp</button><button id="leave">Leave</button></div>
   <canvas id="roof" aria-label="The wagon on the road. Move to aim, press to fire."></canvas>
   <section id="inside" hidden>
     <div id="strip">
@@ -157,7 +158,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 </div>
 
 <script type="module">
-import { NET, SEATS, PARTS, NIGHTS, REST, ENEMIES } from './rules.js';
+import { NET, SEATS, PARTS, NIGHTS, REST, ENEMIES, VERSION } from './rules.js';
 import { host, join, newCode, cleanCode, randomId, ticker } from './connect.js';
 import { World, emptyInput, endText, nextCount } from './world.js';
 import { View } from './view.js';
@@ -190,7 +191,7 @@ function enter(seat, code, input) {
 }
 function leave(why) {
   steady({ hp: [100], fires: [], phase: '', moving: false }); game?.stop?.(); game?.net?.leave?.(); game?.net?.close?.(); game = null; store.set('ww-host', null); store.set('ww-join', null);
-  $('menu').hidden = $('bg').hidden = false; $('game').hidden = true; busy(false); say(why || '');
+  $('menu').hidden = $('bg').hidden = false; $('game').hidden = true; busy(false); say(why || ''); fresher();
 }
 $('leave').onclick = () => leave();
 
@@ -352,6 +353,22 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+/* An open page or home screen app can sit on an old copy for hours, so it looks for a newer one itself. It never reloads in the middle of a run: that waits for camp. */
+const showVersion = t => document.querySelectorAll('.ver').forEach(e => { e.textContent = t; }); showVersion(`Version ${VERSION}`);
+let newer = 0, asking = false;
+function takeNewer() {
+  if (!newer || new URLSearchParams(location.search).get('u') === String(newer)) return;
+  if (game ? game.solo || game.view.phase !== 'camp' : $('host').disabled) { showVersion(`Version ${VERSION}. Update ready, loads at camp`); return; }
+  store.set('ww-code', $('code').value || null); const u = new URL(location.href); u.searchParams.set('u', newer); newer = 0; location.replace(u);
+}
+async function fresher() {
+  if (asking) return; asking = true;
+  try { const r = await fetch('index.html', { cache: 'no-store' }), n = r.ok ? +((await r.text()).match(/rules\.js\?v=(\d+)/)?.[1] || 0) : 0; if (n > VERSION) newer = n; } catch {}
+  asking = false; takeNewer();
+}
+fresher(); setInterval(fresher, 60000); setInterval(takeNewer, 2000); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresher(); }); addEventListener('pageshow', e => { if (e.persisted) fresher(); });
+if (store.get('ww-code')) { $('code').value = store.get('ww-code'); store.set('ww-code', null); }
 
 /* a reloaded page goes straight back to its seat */
 const h = store.get('ww-host'), j = store.get('ww-join');

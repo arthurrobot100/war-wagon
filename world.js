@@ -97,7 +97,7 @@ export class World {
   }
   strike(e, n, seat) {
     e.hp -= n; if (e.hp > 0) return; this.kills++; this.event({ k: 'down', x: r1(e.x), y: r1(e.y), d: e.k, who: seat }); if (e.k === 'v') { this.win(); return; } if (e.got != null) this.drop(e.x, e.got);
-    const K = ENEMIES[e.k], more = 1 + .5 * (seat ? this.has(seat, 'luck') : 0); for (let n = (K.count || 1) + (this.road === 2 && !K.fly ? FORK.roughLoot : 0); n > 0; n--) if (Math.random() < K.drops * more) this.drop(e.x + (n - 1) * 26 * (Math.sign(e.x) || 1));
+    const K = ENEMIES[e.k], more = 1 + .5 * (seat ? this.has(seat, 'luck') : 0); for (let n = (K.count || 1) + (this.road === 2 && !K.fly ? FORK.roughLoot : 0); n > 0; n--) if (Math.random() < K.drops * more * NIGHTS.drops[this.night - 1]) this.drop(e.x + (n - 1) * 26 * (Math.sign(e.x) || 1));
   }
   drop(x, k) { if (k == null) { const q = Math.random(); k = q < DROPS.silver ? 0 : q < DROPS.silver + DROPS.herbs ? 1 : 2; } this.loot.push({ id: this.nextId++, k, x: (Math.sign(x) || 1) * clamp(Math.abs(x), 170, 330), y: 34, t: DROPS.stays }); }
 
@@ -157,7 +157,7 @@ export class World {
     if (this.t > this.rockAt) { this.rockAt = this.t + rand(ROCKS.minGap, ROCKS.maxGap); this.rock(); } this.roll(dt); if (this.phase !== 'ride') return;
     const lastNight = this.night === UNLOCK.boss, late = !lastNight && this.t > NIGHTS.seconds - 8;
     if (this.t > this.spawnAt && !late) { const push = this.t > NIGHTS.seconds * .66 && !lastNight ? NIGHTS.lastPush : 1; this.spawnAt = this.t + this.plan.every * push * (this.road === 1 ? FORK.safe : this.road === 2 ? FORK.rough : 1) * rand(.7, 1.3); const k = this.choose(); this.spawn(k); if (k === 'b') this.spawn(k); }
-    const at = NIGHTS.packsAt[this.packs]; if (this.plan.pack && at && this.t > at - NIGHTS.packWarn) { if (!this.pack) { this.pack = { side: Math.random() < .5 ? -1 : 1 }; this.event({ k: 'pack', side: this.pack.side }); } if (this.t > at) { for (let k = 0; k < this.plan.pack; k++) this.spawn('w', this.pack.side, k * 36); this.packs++; this.pack = null; } }
+    const at = NIGHTS.packsAt[this.packs]; if (this.plan.pack && at && this.t > at - NIGHTS.packWarn) { if (!this.pack) { this.pack = { side: Math.random() < .5 ? -1 : 1 }; this.event({ k: 'pack', side: this.pack.side }); } if (this.t > at) { for (let k = 0; k < this.plan.pack; k++) this.spawn(this.packKind(k), this.pack.side, k * NIGHTS.packGap); this.packs++; this.pack = null; } }
     if (lastNight && !this.boss && this.t > ENEMIES.v.comesAt) { this.boss = true; this.foes.push({ id: this.nextId++, k: 'v', x: 300, y: 300, hp: ENEMIES.v.health, st: 'fly', b: 5, age: 0, turn: 0, chill: 0 }); this.event({ k: 'boss' }); }
     for (const e of this.foes) { if (e.hp > 0) this.foe(e, dt); if (this.phase !== 'ride') return; } this.foes = this.foes.filter(e => e.hp > 0);
     if (this.t >= NIGHTS.seconds && !lastNight) this.rest();
@@ -174,7 +174,7 @@ export class World {
       if (k != null) { this.scent = { of: k, left: SCENT.warn, side: pick([-1, 1]) }; this.event({ k: 'scent', of: k }); } return;
     }
     if (this.above(c.of) <= 0) { this.scent = null; this.scentAt = this.t + SCENT.lostAgain; this.event({ k: 'lostscent', of: c.of }); return; }
-    if ((c.left -= dt) > 0) return; const n = this.scentSize(); if (!this.practice) for (let k = 0; k < n; k++) this.spawn('w', c.side, k * 36);
+    if ((c.left -= dt) > 0) return; const n = this.scentSize(); if (!this.practice) for (let k = 0; k < n; k++) this.spawn(this.packKind(k), c.side, k * NIGHTS.packGap);
     this.scent = null; this.scentAt = this.t + SCENT.again; this.event({ k: 'found', of: c.of, n, side: c.side });
   }
   rock() {
@@ -190,8 +190,10 @@ export class World {
     this.rocks = this.rocks.filter(r => !r.gone);
   }
   choose() { let q = Math.random(); for (const [k, n] of Object.entries(this.plan.mix)) if ((q -= n) < 0) return k; return 'w'; }
+  /* from the armored nights on, packs bring armor with them */
+  packKind(k) { return this.night >= UNLOCK.ammo && k % 4 === 1 ? 'a' : 'w'; }
   spawn(k, side = Math.random() < .5 ? -1 : 1, off = 0) {
-    const K = ENEMIES[k], e = { id: this.nextId++, k, x: side * (WOLVES.startsAt + off), y: 0, hp: K.health, v: K.speed * rand(.86, 1.16) + this.night * 2, st: 'run', b: 0, chill: 0 };
+    const K = ENEMIES[k], e = { id: this.nextId++, k, x: side * (WOLVES.startsAt + off), y: 0, hp: Math.round(K.health * NIGHTS.tougher[this.night - 1] * 10) / 10, v: K.speed * rand(.86, 1.16) + (this.night - 1) * NIGHTS.faster, st: 'run', b: 0, chill: 0 };
     if (k === 'b') { e.y = rand(190, 235); e.st = 'in'; e.tx = rand(-50, 50); e.lit = Math.random() < SPARKS.flamingBats; } if (k === 'i') { e.part = Math.random() * 3 | 0; if (e.part === 0) e.x = -Math.abs(e.x); if (e.part === 2) e.x = Math.abs(e.x); e.y = rand(60, 110); e.st = 'in'; } this.foes.push(e); return e;
   }
   foe(e, dt) {

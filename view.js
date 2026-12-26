@@ -44,7 +44,7 @@ export class View {
     const here = new Set();
     for (const a of list(s.e).slice(0, 120)) {
       if (!Array.isArray(a) || !ENEMIES[a[1]]) continue; const [id, k, x, y, hp, flags, v] = a; here.add(id); let e = this.foes.get(id);
-      if (!e) { e = { id, k, x: num(x), y: num(y), hp: num(hp), full: ENEMIES[k].health, lunge: 0, hold: 0, step: id * 1.7, flash: 0 }; this.foes.set(id, e); }
+      if (!e) { e = { id, k, x: num(x), y: num(y), hp: num(hp), full: k === 'v' ? ENEMIES.v.health : num(hp, 1), lunge: 0, hold: 0, step: id * 1.7, flash: 0 }; this.foes.set(id, e); }
       e.want = num(x); e.wantY = num(y); e.v = num(v); e.biting = !!(flags & 1); e.cold = !!(flags & 2) || this.boosts[1] > 0; e.carrying = !!(flags & 4); e.lit = !!(flags & 8); e.hp = this.clock < e.hold ? Math.min(e.hp, num(hp)) : num(hp);
     }
     for (const id of this.foes.keys()) if (!here.has(id)) this.foes.delete(id);

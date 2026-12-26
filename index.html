@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="War Wagon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -75,7 +78,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 </div></main>
 
 <div id="game" hidden>
-  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="leave">Leave</button></div>
+  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="full" hidden>Full screen</button><button id="leave">Leave</button></div>
   <canvas id="roof" aria-label="The wagon on the road. Move to aim, press to fire."></canvas>
   <section id="inside" hidden>
     <div id="strip">
@@ -123,6 +126,15 @@ function leave(why) {
   $('menu').hidden = $('bg').hidden = false; $('game').hidden = true; busy(false); say(why || '');
 }
 $('leave').onclick = () => leave();
+
+/* full screen, where the browser allows it and the game is not already running from a home screen icon */
+const page = document.documentElement, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('full').hidden = standalone || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+$('full').onclick = async () => {
+  try { await (isFull() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (page.requestFullscreen || page.webkitRequestFullscreen).call(page)); } catch {}
+};
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { $('full').textContent = isFull() ? 'Exit full screen' : 'Full screen'; });
 
 async function startHost(saved) {
   busy(true); say('Opening the wagon', true);

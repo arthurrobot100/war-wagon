@@ -35,7 +35,7 @@ export class World {
   fresh() {
     this.paused = false;     this.night = 1; this.practice = this.solo = false; this.arts = { front: [], back: [], inside: [] }; this.hp = [1, 1, 1].map(() => WAGON.health); this.stash = [1, 1, 0]; this.over = null; this.storyT = 0;
     this.ammo = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.credit = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.make = 1; this.forge = 0; this.forging = 1; this.crew = { front: SHOOTER.health, back: SHOOTER.health }; this.down = { front: 0, back: 0 };
-    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.halfDone = 0; this.dusk();
+    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.dusk();
   }
   /* everything that starts again each night */
   dusk() {
@@ -78,8 +78,8 @@ export class World {
       i.taps.forEach((n, part) => { for (let k = more(n, was.taps[part], 6); k > 0; k--) this.tap(part); });
       for (const [n, id, at, slot] of i.moves) { if (n <= (this.lastHit.inside || 0)) continue; this.lastHit.inside = n; this.move(id, at, slot); }
       i.brew.forEach((n, what) => { if (n > was.brew[what]) this.pour(what); }); this.make = this.open('ammo') ? i.make : 1;
-      if (this.fork && i.light === this.fork.id && !this.fork.lit && this.stash[2] > 0) { this.stash[2]--; this.fork.lit = true; this.halfDone = this.fork.id; }
-      if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.halfDone = 0; this.event({ k: 'solved' }); }
+      if (this.fork && i.light === this.fork.id && !this.fork.lit && this.stash[2] > 0) { this.stash[2]--; this.fork.lit = true; }
+      if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.event({ k: 'solved' }); }
       // spells: pay for one, solve its own puzzle, then hold that one charge until it is wanted
       const w = clamp(i.charm[1] | 0, 0, 2); if (this.open('spells') && i.charm[0] > was.charm[0] && !this.runes[w] && !this.charges[w] && this.stash[2] > 0) { this.stash[2]--; this.runes[w] = i.charm[0]; }
       this.stash[2] = Math.max(0, this.stash[2] - more(i.buys, was.buys, 5));
@@ -199,7 +199,7 @@ export class World {
   }
   roads(dt) {
     const at = this.practice ? PRACTICE : FORK; if (this.roadT > 0 && (this.roadT -= dt) <= 0) this.road = this.roadT = 0; if (!this.open('forks') || this.night === UNLOCK.boss) return;
-    if (!this.fork && this.t >= at.warnAt && this.t < at.choiceAt) { this.fork = { id: this.halfDone || this.nextId++, lit: !!this.halfDone, solved: false }; this.event({ k: 'fork' }); }   // an unfinished puzzle waits for the next fork, already paid for
+    if (!this.fork && this.t >= at.warnAt && this.t < at.choiceAt) { this.fork = { id: this.nextId++, lit: false, solved: false }; this.event({ k: 'fork' }); }   // every fork has its own puzzle; spells are the ones that wait
     if (this.fork && this.t >= at.choiceAt) { this.road = this.fork.solved ? 1 : 2; this.roadT = this.practice ? 15 : FORK.lasts; this.fork = null; this.event({ k: 'road', safe: this.road === 1 ? 1 : 0 }); }
   }
   practiceStep(dt) {

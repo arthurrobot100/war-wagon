@@ -40,7 +40,7 @@ export class View {
     this.fork = Array.isArray(s.fk) ? { id: num(s.fk[0]), lit: !!s.fk[1], solved: !!s.fk[2], left: num(s.fk[3]) } : null; this.way = num(s.rd?.[0]); this.wayT = num(s.rd?.[1]); this.runes = three.map(k => num(s.ru?.[k])); this.charges = three.map(k => num(s.ch?.[k]));
     this.rest = s.rs && typeof s.rs === 'object' ? { t: num(s.rs.t), of: three.map(k => list(s.rs.of?.[k]).filter(a => ARTIFACTS[a])), got: three.map(k => num(s.rs.got?.[k], -1)), job: three.map(k => num(s.rs.job?.[k], -1)) } : null;
     // bolts already loosed here, but not yet counted by the host
-    this.used = this.used.filter(u => this.clock - u[1] < .5); this.ammo = [0, 1].map(b => [0, 1, 2, 3].map(k => num(s.am?.[b]?.[k]))); if (this.seat === 'back') for (const [k] of this.used) this.ammo[1][k] = Math.max(0, this.ammo[1][k] - 1);
+    this.used = this.used.filter(u => this.clock - u[1] < .5); this.ammo = [0, 1].map(b => [0, 1, 2, 3].map(k => num(s.am?.[b]?.[k]))); if (this.remote && this.mine < 2) for (const [k] of this.used) this.ammo[this.mine][k] = Math.max(0, this.ammo[this.mine][k] - 1);
     const here = new Set();
     for (const a of list(s.e).slice(0, 120)) {
       if (!Array.isArray(a) || !ENEMIES[a[1]]) continue; const [id, k, x, y, hp, flags, v] = a; here.add(id); let e = this.foes.get(id);

@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 17;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 18;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -20,12 +20,12 @@ export const NIGHTS = {
   packWarn: 8,            // seconds of warning before a pack
   list: [
     { name: 'The forest edge',   fresh: 'Wolves hunt from both ends',                         every: 2.6, mix: { w: .86, b: .14 }, pack: 3 },
-    { name: 'Bat hollow',        fresh: 'Bats swarm the middle, and the runes wake up', every: 2.1, mix: { w: .66, b: .28, d: .06 }, pack: 5 },
-    { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 1.85, mix: { w: .62, b: .26, d: .12 }, pack: 6 },
-    { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 1.65, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 7 },
-    { name: 'The storm road',    fresh: 'Armored wolves shrug off basic bolts. The forge can make new kinds', every: 1.45, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 8 },
-    { name: 'The frozen pass',   fresh: 'Packs attack both ends at once',                     every: 1.3, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
-    { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.2, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
+    { name: 'Bat hollow',        fresh: 'Bats swarm the middle, and the runes wake up', every: 2.2, mix: { w: .66, b: .28, d: .06 }, pack: 4 },
+    { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.0, mix: { w: .62, b: .26, d: .12 }, pack: 5 },
+    { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 1.75, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 6 },
+    { name: 'The storm road',    fresh: 'Armored wolves shrug off basic bolts. The forge can make new kinds', every: 1.4, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 8 },
+    { name: 'The frozen pass',   fresh: 'Packs attack both ends at once',                     every: 1.2, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
+    { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.15, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
   ],
   packsAt: [36, 70, 102], // seconds into the night
   packGap: 26,            // how closely a pack runs together: tight enough for a Fire bolt to catch several

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=17","./artifacts.js":"./artifacts.js?v=17","./connect.js":"./connect.js?v=17","./world.js":"./world.js?v=17","./view.js":"./view.js?v=17","./roof.js":"./roof.js?v=17","./inside.js":"./inside.js?v=17","./looks.js":"./looks.js?v=17","./story.js":"./story.js?v=17","./ending.js":"./ending.js?v=17","./sounds.js":"./sounds.js?v=17","./bench-dwarves.js":"./bench-dwarves.js?v=17","./bench-potions.js":"./bench-potions.js?v=17","./bench-runes.js":"./bench-runes.js?v=17"}}
+{"imports":{"./rules.js":"./rules.js?v=18","./artifacts.js":"./artifacts.js?v=18","./connect.js":"./connect.js?v=18","./world.js":"./world.js?v=18","./view.js":"./view.js?v=18","./roof.js":"./roof.js?v=18","./inside.js":"./inside.js?v=18","./looks.js":"./looks.js?v=18","./story.js":"./story.js?v=18","./ending.js":"./ending.js?v=18","./bots.js":"./bots.js?v=18","./sounds.js":"./sounds.js?v=18","./bench-dwarves.js":"./bench-dwarves.js?v=18","./bench-potions.js":"./bench-potions.js?v=18","./bench-runes.js":"./bench-runes.js?v=18"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -32,7 +32,7 @@ button.go{background:var(--go);color:#fff}button:hover{filter:brightness(1.12)}b
 .or{border-top:1px solid #4a3a5c;margin:22px 0 18px}
 label{display:block;font-weight:650;margin-bottom:6px}
 #code{width:100%;font-size:28px;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:10px;border-radius:10px;border:2px solid #5a4a68;background:var(--ink);min-height:56px}
-fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}legend{font-weight:650;margin-bottom:6px;padding:0}
+fieldset{border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}#alone{width:100%;margin-top:10px}#joinform .go{margin-top:10px}#bots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 10px;align-items:center}#bots button{min-height:44px;padding:6px 14px;font-size:15px}#bots .on{background:#2f7a45}#bots select{font:inherit;font-size:15px;color:inherit;background:#3f2d55;border:0;border-radius:8px;min-height:44px;padding:4px 8px}#bots[hidden]{display:none}legend{font-weight:650;margin-bottom:6px;padding:0}
 .seat{position:relative;margin:0}.seat input{position:absolute;opacity:0;inset:0}
 .seat span{display:grid;place-items:center;text-align:center;min-height:60px;padding:8px;border-radius:10px;border:2px solid #5a4a68;cursor:pointer}
 .seat input:checked+span{border-color:var(--lamp);background:#3f2d55}.seat input:focus-visible+span{outline:3px solid var(--lamp);outline-offset:2px}
@@ -98,16 +98,18 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 <main id="menu"><div class="card">
   <h1>War Wagon</h1>
   <p>Two crossbows on the roof. One wagon keeper inside. One haunted road.</p>
+  <fieldset id="place"><legend>Your place</legend>
+    <label class="seat"><input type="radio" name="seat" value="front" checked><span>Front crossbow</span></label>
+    <label class="seat"><input type="radio" name="seat" value="back"><span>Back crossbow</span></label>
+    <label class="seat"><input type="radio" name="seat" value="inside"><span>Inside the wagon</span></label>
+  </fieldset>
   <button class="go" id="host">Host a game</button>
-  <button id="practice">Practice inside the wagon, on your own</button>
+  <button id="alone">Play on your own, with bots</button>
+  <button id="practice">Practice inside the wagon</button>
   <div class="or"></div>
   <form id="joinform" autocomplete="off">
     <label for="code">Join code</label>
     <input id="code" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="msg">
-    <fieldset><legend>Your place</legend>
-      <label class="seat"><input type="radio" name="seat" value="back" checked><span>Back crossbow</span></label>
-      <label class="seat"><input type="radio" name="seat" value="inside"><span>Inside the wagon</span></label>
-    </fieldset>
     <button class="go" id="join">Join</button>
   </form>
   <p id="msg" role="status"></p>
@@ -150,7 +152,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
   <div id="downbox" hidden><b>You are down!</b><span></span></div>
   <div id="hud" hidden><div id="tip" hidden></div><div id="health"></div><div id="you"><span>You</span><i><u></u></i></div><div id="ammo"><button data-ammo="0" title="Never run out. Press 1"><span>Basic</span><b>Endless</b></button><button data-ammo="1" title="Three times as hard. Press 2"><span>Sharp</span><b>0</b></button><button data-ammo="2" title="Slows what it hits. Press 3"><span>Frost</span><b>0</b></button><button data-ammo="3" title="Bursts and hits everything near. Press 4"><span>Fire</span><b>0</b></button></div></div>
   <div id="banner" hidden><h2></h2><p></p></div>
-  <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div class="row" id="camprow"><button class="go" id="setoff">Ride out</button><label id="fromlab">Start at <select id="from"></select></label><button id="calm">Practice without wolves</button></div></div></div>
+  <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div id="bots" hidden></div><div class="row" id="camprow"><button class="go" id="setoff">Ride out</button><label id="fromlab">Start at <select id="from"></select></label><button id="calm">Practice without wolves</button></div></div></div>
   <div class="over" id="storybox" hidden><div class="sheet"><p id="storyp" role="status"></p><div class="row"><button id="skip">Skip the story</button><button id="next" class="go" hidden>Next</button></div></div></div>
   <div id="restbox" hidden><div><h2 id="resth"></h2><p id="restp"></p><div id="news" hidden><b></b><span></span></div><h3>Choose one artifact</h3><div class="cards" id="arts"></div><h3>Choose one job for the camp</h3><div class="cards jobs" id="jobs"></div><p id="restw" role="status"></p><p id="have"></p></div></div>
   <div class="over" id="overbox" hidden><div class="sheet"><h2 id="overh"></h2><p id="overp"></p><p id="overs"></p><div id="deeds"></div><div class="row" id="overrow"><button class="go" id="again">Ride again</button><button id="tocamp">Back to camp</button></div><p id="overw">Waiting for the host to choose</p></div></div>
@@ -167,6 +169,7 @@ import { drawRoof, crossbowControls } from './roof.js';
 import { insideScreen } from './inside.js';
 import { drawCamp, drawStory, panelAt, TEXT } from './story.js';
 import { ENDING, SCENE, sceneAt, drawEnding, deeds } from './ending.js';
+import { Bot, SKILLS } from './bots.js';
 import { startSound, toggleSound, soundOn, play, steady } from './sounds.js';
 import { partColour } from './looks.js';
 
@@ -205,39 +208,44 @@ $('full').onclick = async () => {
 };
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { $('full').textContent = isFull() ? 'Exit full screen' : 'Full screen'; });
 
-async function startHost(saved) {
+async function startHost(saved, seat = saved?.seat || 'front', bots = saved?.bots || {}, skill = saved?.skill ?? 1) {
   busy(true); say('Opening the wagon', true);
-  const code = saved?.code || newCode(), world = new World(saved?.world), input = emptyInput(); world.sit('front', input);
+  const code = saved?.code || newCode(), world = new World(saved?.world), input = emptyInput(); world.sit(seat, input);
   let net;
-  try { net = await host(code, { status() {}, join: (seat, i) => world.sit(seat, i), input: (seat, i) => world.input(seat, i) }); }
+  try { net = await host(code, { status() {}, join: (seat, i) => world.sit(seat, i), input: (seat, i) => world.input(seat, i) }, seat); }
   catch { busy(false); say('This browser could not start the game. Try an up-to-date Chrome, Edge or Safari.'); return; }
-  const g = enter('front', code, input); g.net = net; g.world = world; $('bigcode').textContent = code;
+  const g = enter(seat, code, input); g.net = net; g.world = world; g.bots = bots; g.skill = skill; $('bigcode').textContent = code; const crew = {};   // the bots at work now
   let last = performance.now(), lastSave = 0;
   g.stop = ticker(1000 / NET.updatesPerSecond, () => {
     const t = performance.now(); let dt = Math.min(2, (t - last) / 1000); last = t;
-    const seats = net.seats(); world.here = { front: true, back: !!seats.back?.on, inside: !!seats.inside?.on }; world.input('front', input); world.step(dt);
-    const s = world.state({ front: { on: true }, ...seats }); net.send(s); g.view.apply(JSON.parse(JSON.stringify(s)));
-    if (t - lastSave > 1000) { lastSave = t; store.set('ww-host', { code, world: world.save() }); }
+    const seats = { ...net.seats(), [seat]: { on: true, host: 1 } };
+    // a bot keeps a place warm: it steps in when nobody is there, and steps out the moment a person joins
+    for (const k of Object.keys(SEATS)) { const want = k !== seat && g.bots[k] && !seats[k]?.on; if (want && crew[k]?.skillNo !== g.skill) { const b = crew[k] = new Bot(k, g.skill); b.skillNo = g.skill; world.sit(k, b.input); } else if (!want) delete crew[k]; if (want) seats[k] = { on: true, bot: 1 }; }
+    world.here = { front: !!seats.front?.on, back: !!seats.back?.on, inside: !!seats.inside?.on }; world.input(seat, input); for (const k in crew) world.input(k, crew[k].input); world.step(dt);
+    const s = world.state(seats); net.send(s); const seen = JSON.parse(JSON.stringify(s)); g.view.apply(seen); for (const k in crew) crew[k].step(dt, seen);
+    if (t - lastSave > 1000) { lastSave = t; store.set('ww-host', { code, seat, bots: g.bots, skill: g.skill, world: world.save() }); }
   });
 }
 async function startJoin(code, seat, id = randomId()) {
   busy(true); say('Looking for the wagon', true);
   const input = emptyInput();
   const fail = why => {
-    const text = { taken: `Someone is already in that place. Pick the other one.`, nobody: 'No wagon found with that code. Check it and make sure the host still has the game open.', offline: 'Could not reach the internet relay. Check your connection and try again.', closed: 'The host ended the game.', version: 'The game has been updated. Reload this page, and ask the host to reload too.' }[why];
+    const text = { taken: `Someone is already in that place. Pick another one.`, nobody: 'No wagon found with that code. Check it and make sure the host still has the game open.', offline: 'Could not reach the internet relay. Check your connection and try again.', closed: 'The host ended the game.', version: 'The game has been updated. Reload this page, and ask the host to reload too.' }[why];
     leave(text);
   };
   let net;
   try {
     net = await join(code, seat, id, () => input, {
       status() {}, fail,
-      welcome() { store.set('ww-join', { code, seat, id }); enter(seat, code, input).net = net; },
+      welcome() { store.set('ww-join', { code, seat, id }); const g = enter(seat, code, input); g.net = net; g.view.remote = true; },
       state(s) { game?.view.apply(s); }, quiet(q) { $('quiet').hidden = !q; },
     });
     if (game) game.net = net;
   } catch { busy(false); say('This browser could not join the game. Try an up-to-date Chrome, Edge or Safari.'); }
 }
-$('host').onclick = () => { startSound(); startHost(); };
+const place = () => document.querySelector('[name=seat]:checked').value;
+$('host').onclick = () => { startSound(); startHost(null, place()); };
+$('alone').onclick = () => { startSound(); const mine = place(); startHost(null, mine, Object.fromEntries(Object.keys(SEATS).filter(k => k !== mine).map(k => [k, 1]))); };
 /* practicing alone needs no code and no connection */
 $('practice').onclick = () => {
   startSound(); say(''); const world = new World(), input = emptyInput(), g = enter('inside', 'Practice', input); world.startPractice(true); world.here = { inside: true }; world.sit('inside', input); g.solo = true; g.world = world;
@@ -250,7 +258,7 @@ $('code').oninput = () => { const c = cleanCode($('code').value); if (c !== $('c
 $('joinform').onsubmit = e => {
   e.preventDefault(); startSound(); const code = cleanCode($('code').value);
   if (code.length < 5) { say('Type the five-character code from the host\'s screen.'); $('code').focus(); return; }
-  startJoin(code, document.querySelector('[name=seat]:checked').value);
+  startJoin(code, place());
 };
 
 $('from').innerHTML = NIGHTS.list.map((n, i) => `<option value="${i + 1}">night ${i + 1}</option>`).join('') + '<option value="end">the ending</option>'; $('setoff').onclick = () => $('from').value === 'end' ? game?.world?.seeEnding() : game?.world?.setOff(+$('from').value); $('skip').onclick = () => game?.world?.skipStory(); $('again').onclick = () => game?.world?.again(); $('tocamp').onclick = () => game?.world?.toCamp();
@@ -337,14 +345,19 @@ function who() {
   if (game.solo) { $('who').textContent = 'No wolves, and loot arrives by itself'; whoText = ''; return; }
   const s = game.view.seats, rows = Object.entries(SEATS).map(([k, v]) => {
     const p = s[k], me = k === game.seat;
-    const how = !p ? 'waiting' : !p.on ? 'reconnecting' : me && k === 'front' ? 'you, hosting' : (me ? 'you' : k === 'front' ? 'host' : 'here') + (p.ms != null ? `, ${p.via} ${p.ms} ms` : '');
+    const how = !p ? 'waiting' : p.bot ? 'bot' : !p.on ? 'reconnecting' : me && p.host ? 'you, hosting' : (me ? 'you' : p.host ? 'host' : 'here') + (p.ms != null ? `, ${p.via} ${p.ms} ms` : '');
     return { k, v, off: !p?.on, text: `${v.short}: ${how}` };
   }), t = JSON.stringify(rows.map(r => [r.text, r.off]));
   if (t === whoText) return; whoText = t;
   $('who').replaceChildren(...rows.map(r => { const e = document.createElement('span'), d = document.createElement('i'); e.className = r.off ? 'off' : ''; e.style.setProperty('--c', r.v.colour); e.append(d, r.text); return e; }));
   const missing = ['front', 'back', 'inside'].filter(k => !s[k]?.on), names = missing.map(k => SEATS[k].name.toLowerCase()).join(' and ');
-  $('campp').textContent = missing.length ? `Still waiting for: ${names}` : game.world ? 'Everyone is here.' : 'Everyone is here. The host can set off.';
-  $('setoff').textContent = missing.length ? 'Set off without them' : 'Set off'; $('setoff').className = missing.length ? '' : 'go';
+  const crewed = Object.values(s).some(p => p?.bot); $('campp').textContent = missing.length ? `Still waiting for: ${names}` : crewed ? 'Your crew is ready.' : game.world ? 'Everyone is here.' : 'Everyone is here. The host can start.';
+  $('setoff').textContent = missing.length ? 'Ride out without them' : 'Ride out'; $('setoff').className = missing.length ? '' : 'go';
+  if (!game.world) { $('bots').hidden = true; return; }
+  // the host can put a bot in any empty place
+  const row = Object.keys(SEATS).filter(k => k !== game.seat && (!s[k]?.on || s[k].bot)).map(k => { const b = document.createElement('button'), on = !!game.bots[k]; b.dataset.bot = k; b.className = on ? 'on' : ''; b.textContent = on ? `${SEATS[k].short}: bot. Remove` : `Add a bot: ${SEATS[k].short.toLowerCase()}`; b.onclick = () => { game.bots = { ...game.bots, [k]: on ? 0 : 1 }; whoText = ''; }; return b; });
+  if (crewed) { const l = document.createElement('select'); l.id = 'skill'; l.setAttribute('aria-label', 'How good the bots are'); l.innerHTML = SKILLS.map((k, i) => `<option value="${i}">${k.name}</option>`).join(''); l.value = game.skill; l.onchange = () => { game.skill = +l.value; }; row.push(l); }
+  $('bots').hidden = !row.length; $('bots').replaceChildren(...row);
 }
 
 let last = performance.now(), whoAt = 0;

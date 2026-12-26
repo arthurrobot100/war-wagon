@@ -97,7 +97,7 @@ class Direct {
 }
 
 /* ---- the host: everyone talks to this computer ---- */
-export async function host(code, on) {
+export async function host(code, on, mine = 'front') {
   const players = new Map();           // id -> {id, seat, heard, rtt, direct}
   const keys = await keysFor(code);
   const relay = new Relay(keys, 'host', receive, on.status);
@@ -109,8 +109,9 @@ export async function host(code, on) {
     if (!d || typeof d !== 'object' || typeof d.id !== 'string' || d.id.length > 20) return;
     let p = players.get(d.id);
     if (d.k === 'hello') {
-      if (d.seat !== 'back' && d.seat !== 'inside') return;
+      if (!SEATS[d.seat]) return;
       if (d.v !== VERSION) { relay.send(d.id, { k: 'version' }); return; }
+      if (d.seat === mine) { relay.send(d.id, { k: 'taken' }); return; }
       const other = inSeat(d.seat);
       if (other && other.id !== d.id) {
         if (now() - other.heard < NET.quietAfter) { relay.send(d.id, { k: 'taken' }); return; }

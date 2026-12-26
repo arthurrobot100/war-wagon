@@ -9,8 +9,8 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 ## How to play
 
 1. Everyone opens the game's link.
-2. One player presses **Host a game** and reads out the five-character code.
-3. The other two type the code, pick **Back crossbow** or **Inside the wagon**, and press **Join**.
+2. One player picks a place, presses **Host a game** and reads out the five-character code.
+3. The others type the code, pick a different place and press **Join**. The host can put a bot in any empty place.
 4. When everyone is at the camp, the host presses **Ride out**.
 
 **Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook also clears rocks off the road before they hit the wagon. Press 1 to 4, or click the panel, to change bolts.
@@ -20,6 +20,8 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 - **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
 - **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. Each spell holds one charge until it is cast.
+
+**Play on your own, with bots** fills the other two places with bots.
 
 **Practice inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
 
@@ -39,6 +41,7 @@ If any part of the wagon reaches zero, the run is over. The host can start at a 
 - `looks.js`: drawings
 - `story.js`: the camp and the opening story
 - `ending.js`: the victory ending
+- `bots.js`: the bots, and how good they are
 - `sounds.js`: every sound
 - `vendor/mqtt.js`: [MQTT.js](https://github.com/mqttjs/MQTT.js), used under its MIT license
 

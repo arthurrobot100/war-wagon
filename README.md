@@ -17,7 +17,7 @@ The last spark of the great forge has to reach the mountain, and the only road r
 
 **Inside:** tap a damaged part of the wagon to repair it. **Peek** looks outside. There are three workbenches, one open at a time:
 
-- **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. More stars means faster work, and dwarves learn by doing.
+- **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
 - **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road.
 

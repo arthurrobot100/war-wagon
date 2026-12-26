@@ -30,7 +30,7 @@ export function insideScreen(root, input) {
       const who = e.who === 'front' ? 'front' : 'back';
       if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a knock`);
       if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
-      if (e.k === 'made') say('Sharp bolts sent up to the roof'); if (e.k === 'star') say('A dwarf earned a star');
+      if (e.k === 'made') say('Sharp bolts sent up to the roof'); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
       if (e.k === 'pour') say(['Every part is mended a little', 'The crossbows are firing faster', 'The wolves are slowed by frost'][e.what]);
       if (e.k === 'fork') say('A fork is coming. Check the runes'); if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road');
       if (e.k === 'fell') say(`The ${who} shooter is down!`); if (e.k === 'up') say(`The ${who} shooter is back up`);

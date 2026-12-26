@@ -9,34 +9,46 @@ export const poly = (g, f, ...p) => { g.fillStyle = f; g.beginPath(); for (let i
 export const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
 export const partColour = hp => hp > 85 ? '#4f9e5a' : hp > 45 ? '#d99a2b' : '#c93a3a';
 
-/* The road at night, with the ground at y = 0 and up as negative y. */
-export function forest(g, w, h, s, cx, ground, dist) {
-  const sky = g.createLinearGradient(0, 0, 0, ground); sky.addColorStop(0, '#171d42'); sky.addColorStop(1, '#3a4478');
-  g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40; i++) dot(g, '#ffffffaa', rnd(i) * w, rnd(i + 99) * ground * .7, .6 + rnd(i + 7));
-  dot(g, '#f4e7b0', w * .78, h * .2, 22 * s); dot(g, '#e0cf8e', w * .78 + 7 * s, h * .2 - 5 * s, 5 * s);
-  for (const [speed, size, gap, a, b] of [[.18, .8, 62, '#24365c', '#24365c'], [.45, 1.15, 92, '#17423f', '#245b50']]) {
+/* Each night has its own sky, trees and weather. */
+const SCENES = [
+  { sky: ['#171d42', '#3a4478'], far: '#24365c', tree: ['#17423f', '#245b50'], grass: '#35553a', road: '#5d4e42', stone: '#76654f', moon: '#f4e7b0' },
+  { sky: ['#1a1a38', '#4a4270'], far: '#2d2f57', tree: ['#252a4a', '#363c66'], grass: '#34424a', road: '#4e4650', stone: '#6a6070', moon: '#dfe4f4', mist: '#8f93c0' },
+  { sky: ['#0f2530', '#2c5a62'], far: '#1c4148', tree: ['#12403a', '#1f6350'], grass: '#2f5f43', road: '#57503f', stone: '#756c50', moon: '#e9f3c8' },
+  { sky: ['#2a1220', '#8a3b2c'], far: '#4a1f2a', tree: ['#1f1418', '#3a1d1d'], grass: '#4a2a22', road: '#4b3a34', stone: '#6d5040', moon: '#ffb27a', weather: 'embers' },
+  { sky: ['#0d1320', '#2b3a4c'], far: '#1a2838', tree: ['#10272c', '#1a3c40'], grass: '#26433a', road: '#3d3f44', stone: '#585c62', weather: 'rain' },
+  { sky: ['#16284a', '#6d8ab4'], far: '#4a668f', tree: ['#2b4a66', '#dfeaf4'], grass: '#c9d8e6', road: '#8b98a8', stone: '#b9c6d4', moon: '#ffffff', weather: 'snow' },
+  { sky: ['#1a0814', '#5c1626'], far: '#33101f', tree: ['#14090f', '#2a0f1a'], grass: '#2c1a24', road: '#3c3038', stone: '#5a4650', moon: '#e0393f', castle: 1 },
+];
+/* The road, with the ground at y = 0 and up as negative y. */
+export function forest(g, w, h, s, cx, ground, dist, night = 1, clock = 0) {
+  const S = SCENES[(night - 1) % SCENES.length] || SCENES[0], sky = g.createLinearGradient(0, 0, 0, ground); sky.addColorStop(0, S.sky[0]); sky.addColorStop(1, S.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  if (S.moon) { for (let i = 0; i < 40; i++) dot(g, '#ffffff99', rnd(i) * w, rnd(i + 99) * ground * .7, .6 + rnd(i + 7)); dot(g, S.moon, w * .78, h * .2, 22 * s); dot(g, '#00000018', w * .78 + 7 * s, h * .2 - 5 * s, 5 * s); }
+  if (S.castle) { const x = w * .5 - ((dist * .02) % 60) * s, y = ground; for (const [dx, bw, bh] of [[-110, 40, 120], [-62, 30, 165], [-24, 60, 135], [40, 28, 190], [78, 44, 128]]) { box(g, '#12060d', x + dx * s, y - bh * s, bw * s, bh * s); poly(g, '#12060d', x + (dx - 5) * s, y - bh * s, x + (dx + bw / 2) * s, y - (bh + 38) * s, x + (dx + bw + 5) * s, y - bh * s); if (bh > 125) dot(g, '#ff5a3a', x + (dx + bw / 2) * s, y - (bh - 22) * s, 3.2 * s); } }
+  for (const [speed, size, gap, a, b] of [[.18, .8, 62, S.far, S.far], [.45, 1.15, 92, S.tree[0], S.tree[1]]]) {
     const off = dist * speed, from = Math.floor((off - cx / s) / gap) - 1, to = Math.ceil((off + (w - cx) / s) / gap) + 1;
-    for (let i = from; i <= to; i++) {
-      const x = cx + (i * gap + rnd(i + size * 50) * 30 - off) * s, t = (110 + rnd(i * 3 + 1) * 70) * size * s, y = ground - 10 * s;
-      poly(g, a, x - t * .28, y, x, y - t, x + t * .28, y); poly(g, b, x - t * .2, y - t * .38, x, y - t, x + t * .2, y - t * .38);
-    }
+    for (let i = from; i <= to; i++) { const x = cx + (i * gap + rnd(i + size * 50) * 30 - off) * s, t = (110 + rnd(i * 3 + 1) * 70) * size * s, y = ground - 10 * s; poly(g, a, x - t * .28, y, x, y - t, x + t * .28, y); poly(g, b, x - t * .2, y - t * .38, x, y - t, x + t * .2, y - t * .38); }
+    if (S.mist) { g.globalAlpha = .13; for (let i = 0; i < 4; i++) box(g, S.mist, -w * .2 + ((i * w * .4 + dist * speed * -.6 * s + clock * 6) % (w * 1.4) + w * 1.4) % (w * 1.4) - w * .4, ground - (34 + i * 20) * s, w * .6, 26 * s, 13 * s); g.globalAlpha = 1; }
   }
-  box(g, '#35553a', 0, ground - 14 * s, w, h); box(g, '#5d4e42', 0, ground - 5 * s, w, h);
+  box(g, S.grass, 0, ground - 14 * s, w, h); box(g, S.road, 0, ground - 5 * s, w, h);
   const from = Math.floor((dist - cx / s) / 70) - 1, to = Math.ceil((dist + (w - cx) / s) / 70) + 1;
-  for (let i = from; i <= to; i++) {
-    const x = cx + (i * 70 + rnd(i) * 40 - dist) * s;
-    box(g, '#76654f', x, ground + (10 + rnd(i + 5) * 34) * s, (18 + rnd(i + 2) * 22) * s, 5 * s, 3 * s);
-    if (i % 12 === 0) { line(g, '#8a6a42', 5 * s, x, ground - 8 * s, x, ground - 48 * s); dot(g, '#ffd77a33', x, ground - 54 * s, 24 * s); dot(g, '#ffd77a', x, ground - 54 * s, 6 * s); }
-  }
+  for (let i = from; i <= to; i++) { const x = cx + (i * 70 + rnd(i) * 40 - dist) * s; box(g, S.stone, x, ground + (10 + rnd(i + 5) * 34) * s, (18 + rnd(i + 2) * 22) * s, 5 * s, 3 * s); if (i % 12 === 0) { line(g, '#8a6a42', 5 * s, x, ground - 8 * s, x, ground - 48 * s); dot(g, '#ffd77a33', x, ground - 54 * s, 24 * s); dot(g, '#ffd77a', x, ground - 54 * s, 6 * s); } }
+}
+/* Rain, snow and embers, in front of everything. */
+export function weather(g, w, h, night, dist, clock, flash) {
+  const kind = SCENES[(night - 1) % SCENES.length]?.weather;
+  if (kind === 'rain') { g.strokeStyle = '#b9cbe055'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 80; i++) { const y = ((rnd(i) + clock * (1.5 + rnd(i + 3) * .5)) % 1) * h * 1.1, x = ((rnd(i + 40) * 1.2 - clock * .25 - y / h * .12) % 1.2 + 1.2) % 1.2 * w; g.moveTo(x, y); g.lineTo(x - 5, y + 20); } g.stroke(); const l = clock % 11; if (l < .12 || (l > .22 && l < .3)) { g.fillStyle = '#dfe9ff55'; g.fillRect(0, 0, w, h); } }
+  if (kind === 'snow') for (let i = 0; i < 60; i++) { const y = ((rnd(i) + clock * (.1 + rnd(i + 3) * .1)) % 1) * h, x = ((rnd(i + 40) * 1.2 - clock * .1 + Math.sin(clock + i) * .01) % 1.2 + 1.2) % 1.2 * w; dot(g, '#ffffffcc', x, y, 1.2 + rnd(i + 9) * 2); }
+  if (kind === 'embers') for (let i = 0; i < 26; i++) { const y = h - ((rnd(i) + clock * (.08 + rnd(i + 3) * .1)) % 1) * h, x = ((rnd(i + 40) * 1.2 - clock * .06 + Math.sin(clock * 2 + i) * .012) % 1.2 + 1.2) % 1.2 * w; dot(g, i % 2 ? '#ff9a3acc' : '#ffc46acc', x, y, 1 + rnd(i + 9) * 1.6); }
+  if (flash > 0) { g.fillStyle = `rgba(215,230,255,${flash * .55})`; g.fillRect(0, 0, w, h); }
 }
 
-function crossbow(g, side, aim, colour, here, sharp) {
+export const BOLT = ['#ffe9a0', '#dff6ff', '#8fd8ff', '#ff9a4a'];
+function crossbow(g, side, aim, colour, here, type) {
   g.save(); g.translate(side * 88, -128); box(g, '#6d7680', -11, -8, 22, 20, 3);
   g.globalAlpha = here ? 1 : .35; g.translate(0, -12); g.scale(side, 1); g.rotate(-aim);
   box(g, INK, -22, -6, 58, 12, 4); box(g, colour, -20, -4, 54, 8, 3);
   g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.arc(8, 0, 27, -1.15, 1.15); g.stroke(); g.strokeStyle = colour; g.lineWidth = 5; g.stroke();
-  const a = 1.15, x = 8 + 27 * Math.cos(a), y = 27 * Math.sin(a); line(g, '#f4f4f4', 1.5, x, -y, -12, 0, x, y); if (sharp) line(g, '#8fdcff77', 9, -8, 0, 34, 0); line(g, sharp ? '#dff6ff' : '#ffe9a0', sharp ? 4 : 3, -12, 0, 32, 0);
+  const a = 1.15, x = 8 + 27 * Math.cos(a), y = 27 * Math.sin(a); line(g, '#f4f4f4', 1.5, x, -y, -12, 0, x, y); if (type) line(g, BOLT[type] + '66', 9, -8, 0, 34, 0); line(g, BOLT[type] || BOLT[0], type ? 4 : 3, -12, 0, 32, 0);
   g.restore();
 }
 
@@ -44,7 +56,7 @@ function crossbow(g, side, aim, colour, here, sharp) {
 export function wagon(g, v) {
   const roll = v.dist / 26;
   [[-110, 0], [-36.7, 1], [36.7, 2]].forEach(([x, i]) => {
-    const hp = v.hp[i]; box(g, INK, x - 1.5, -104, 76.4, 84, 3); box(g, i % 2 ? '#8a5a34' : '#80522f', x + 1, -101, 71.4, 78, 2);
+    const hp = v.hp[i] / (v.most || 100) * 100; box(g, INK, x - 1.5, -104, 76.4, 84, 3); box(g, i % 2 ? '#8a5a34' : '#80522f', x + 1, -101, 71.4, 78, 2);
     for (let k = 1; k < 4; k++) line(g, '#5f3c22', 1.5, x + 3, -101 + k * 19.5, x + 70, -101 + k * 19.5);
     if (hp < 75) line(g, INK, 3, x + 14, -96, x + 24, -78, x + 16, -64, x + 28, -46);
     if (hp < 50) { line(g, INK, 3, x + 62, -92, x + 50, -72, x + 58, -52); poly(g, '#2a1a12', x + 44, -44, x + 58, -50, x + 64, -34, x + 50, -28); }
@@ -58,15 +70,17 @@ export function wagon(g, v) {
     for (let k = 0; k < 4; k++) { const a = roll + k * Math.PI / 4; line(g, '#5b3b22', 3, x - 17 * Math.cos(a), -22 - 17 * Math.sin(a), x + 17 * Math.cos(a), -22 + 17 * Math.sin(a)); }
     dot(g, '#d9d9d9', x, -22, 4.5);
   }
-  crossbow(g, 1, v.aim.front, SEATS.front.colour, v.seats.front?.on, v.sharps?.[0] > 0); crossbow(g, -1, v.aim.back, SEATS.back.colour, v.seats.back?.on, v.sharps?.[1] > 0);
-  v.hp.forEach((hp, i) => { if (hp < 35 && v.phase === 'ride') flames(g, -73.4 + i * 73.4, -58, 1 - hp / 50, v.clock + i); });
+  crossbow(g, 1, v.aim.front, SEATS.front.colour, v.seats.front?.on, v.load?.[0] || 0); crossbow(g, -1, v.aim.back, SEATS.back.colour, v.seats.back?.on, v.load?.[1] || 0);
+  (v.fires || []).forEach((f, i) => { if (f > 0) flames(g, -73.4 + i * 73.4, -52, f / 9, v.clock + i); });
+  if (v.ward > 0) { g.globalAlpha = .22 + Math.sin(v.clock * 6) * .06; g.fillStyle = '#9fd4ff'; g.beginPath(); g.ellipse(0, -80, 168, 118, 0, 0, 7); g.fill(); g.globalAlpha = .9; g.strokeStyle = '#dff1ff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
 }
 
 /* Bolts, splinters and sparks, drawn over everything else on the road. */
 export function bits(g, v) {
   if (v.hook) { const s = v.seat === 'front' ? 1 : -1, h = v.hook; line(g, '#1a1526', 4, s * 88, -140, h.x, -h.y); line(g, '#d8c19a', 2, s * 88, -140, h.x, -h.y); dot(g, INK, h.x, -h.y, 7); g.strokeStyle = '#dfe5ea'; g.lineWidth = 3.5; g.beginPath(); g.arc(h.x, -h.y, 7, 0, 4.4); g.stroke(); }
-  for (const b of v.bolts) { const l = Math.hypot(b.vx, b.vy) / 20; if (b.sharp) line(g, '#8fdcff66', 9, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); line(g, b.sharp ? '#dff6ff' : '#ffe9a0', b.sharp ? 4.5 : 3.5, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); }
-  for (const p of v.puffs) { g.globalAlpha = Math.min(1, p.t * 2); const c = { dust: ['#b8a58c', 7], spark: ['#ffe08a', 3], wood: ['#c08a52', 3.5], heal: ['#8df0a0', 4] }[p.k] || ['#fff', 3]; dot(g, c[0], p.x, -p.y, c[1]); } g.globalAlpha = 1;
+  for (const b of v.bolts) { const l = Math.hypot(b.vx, b.vy) / 20; if (b.type) line(g, BOLT[b.type] + '66', 9, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); line(g, BOLT[b.type || 0], b.type ? 4.5 : 3.5, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); }
+  for (const p of v.puffs) { g.globalAlpha = Math.min(1, p.t * 2); const c = { dust: ['#b8a58c', 7], spark: ['#ffe08a', 3], wood: ['#c08a52', 3.5], heal: ['#8df0a0', 4], steam: ['#e6eef5', 5], ice: ['#a9e2ff', 3.5], flame: ['#ff8a2a', 6], bat: ['#6b3a5a', 4] }[p.k] || ['#fff', 3]; dot(g, c[0], p.x, -p.y, c[1]); } g.globalAlpha = 1;
+  for (const z of v.zaps || []) { g.globalAlpha = Math.min(1, z.t * 3); const n = 6, p = []; for (let i = 0; i <= n; i++) p.push(z.x + (z.tx - z.x) * i / n + (i && i < n ? (rnd(i + Math.floor(z.t * 30)) - .5) * 34 : 0), -(z.y + (z.ty - z.y) * i / n)); line(g, z.c + '55', 11, ...p); line(g, z.c, 3.5, ...p); } g.globalAlpha = 1;
   for (const f of v.flying) { const e = f.t * f.t; gem(g, f.k, f.x * (1 - e), -(f.y + (90 - f.y) * e + Math.sin(f.t * 3.1) * 40), 1 - f.t * .4); }
 }
 export function flames(g, x, y, size, t) {
@@ -78,17 +92,30 @@ export function gem(g, k, x, y, s = 1) {
   else if (k === 1) { line(g, '#3f8f4c', 3 * s, x, y + 11 * s, x, y - 2 * s); for (const a of [-1, 0, 1]) { g.save(); g.translate(x, y - 1 * s); g.rotate(a * .9); g.fillStyle = '#7be08a'; g.beginPath(); g.ellipse(0, -7 * s, 4 * s, 7.5 * s, 0, 0, 7); g.fill(); g.restore(); } }
   else { poly(g, INK, x, y - 13 * s, x + 11 * s, y - 2 * s, x, y + 13 * s, x - 11 * s, y - 2 * s); poly(g, '#b7a4ff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y + 10 * s, x - 8 * s, y - 2 * s); poly(g, '#e6deff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y); }
 }
+/* Any enemy. Ground ones stand on the road and face the wagon. */
+export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); }
+function bar(g, x, y, l, part) { box(g, INK, x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', x - l / 2, y, l * Math.max(0, part), 4, 2); }
+function bat(g, e) {
+  const f = Math.sin(e.step * 1.7) * 13, c = e.flash > 0 ? '#fff' : e.carrying ? '#8a6a2e' : '#6b3a5a', y = -e.y; const wing = (d, k) => poly(g, d, e.x, y - 4 * k, e.x - 14, y - 12 - f * .4, e.x - 36, y - 8 - f, e.x - 27, y + 3 - f * .4, e.x - 15, y + 6, e.x, y + 13 * k, e.x + 15, y + 6, e.x + 27, y + 3 - f * .4, e.x + 36, y - 8 - f, e.x + 14, y - 12 - f * .4);
+  g.lineJoin = 'round'; wing(INK, 1.4); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); wing(c, 1); dot(g, c, e.x, y - 2, 9); poly(g, c, e.x - 8, y - 8, e.x - 6, y - 17, e.x - 1, y - 10); poly(g, c, e.x + 8, y - 8, e.x + 6, y - 17, e.x + 1, y - 10); dot(g, '#ffd23e', e.x - 3.5, y - 4, 2.2); dot(g, '#ffd23e', e.x + 3.5, y - 4, 2.2); if (e.carrying) dot(g, '#ffe9a0', e.x, y + 15, 6); if (e.cold) dot(g, '#a9e2ff55', e.x, y, 20);
+}
+function wisp(g, e) { const y = -e.y + Math.sin(e.step * .5) * 5, r = 11 + Math.sin(e.step) * 1.5; dot(g, '#ff7a2a22', e.x, y, r * 3.2); dot(g, '#ff8a2a55', e.x, y, r * 1.9); poly(g, '#ff7a1f', e.x - r, y + 2, e.x - r * .3, y - r * 2.3, e.x + r * .2, y - r * 1.1, e.x + r * .7, y - r * 1.8, e.x + r, y + 2); dot(g, e.flash > 0 ? '#fff' : '#ff7a1f', e.x, y + 2, r); dot(g, '#ffe08a', e.x, y + 4, r * .6); dot(g, INK, e.x - 3.5, y + 2, 1.9); dot(g, INK, e.x + 3.5, y + 2, 1.9); }
+/* The vampire lord: a cloak with wings, a pale mask and a crown. */
+function lord(g, e) {
+  g.save(); g.translate(e.x, -e.y); g.scale(.86, .86); const x = 0, y = 0, f = Math.sin(e.step * .35) * 12, c = e.flash > 0 ? '#fff' : '#3a0f1e'; dot(g, '#e0393f1c', x, y, 92);
+  g.lineJoin = 'round'; poly(g, INK, x - 10, y - 22, x - 52, y - 52 - f, x - 96, y - 22 - f, x - 74, y - 6 - f * .5, x - 60, y + 12, x - 40, y + 6, x - 24, y + 30, x, y + 62, x + 24, y + 30, x + 40, y + 6, x + 60, y + 12, x + 74, y - 6 - f * .5, x + 96, y - 22 - f, x + 52, y - 52 - f, x + 10, y - 22); g.strokeStyle = '#e0393f'; g.lineWidth = 2.5; g.stroke();
+  poly(g, c, x - 20, y - 16, x - 30, y + 34, x - 10, y + 26, x, y + 56, x + 10, y + 26, x + 30, y + 34, x + 20, y - 16); poly(g, '#8c1c2e', x - 22, y - 12, x - 26, y - 38, x - 8, y - 20, x + 8, y - 20, x + 26, y - 38, x + 22, y - 12); dot(g, INK, x, y - 30, 16.5); dot(g, e.flash > 0 ? '#fff' : '#e8dfe6', x, y - 30, 14); poly(g, INK, x - 14, y - 36, x, y - 27, x + 14, y - 36, x + 12, y - 46, x - 12, y - 46);
+  dot(g, '#ff3a3a', x - 5.5, y - 29, 2.8); dot(g, '#ff3a3a', x + 5.5, y - 29, 2.8); poly(g, '#fff', x - 4, y - 21, x - 2.5, y - 15, x - 1, y - 21); poly(g, '#fff', x + 4, y - 21, x + 2.5, y - 15, x + 1, y - 21); poly(g, '#f6c445', x - 13, y - 42, x - 15, y - 56, x - 7, y - 49, x, y - 60, x + 7, y - 49, x + 15, y - 56, x + 13, y - 42); if (e.cold) dot(g, '#a9e2ff33', x, y, 60); g.restore();
+}
 /* A wolf at x, feet on the road, facing the wagon. */
-export function wolf(g, w, fallen) {
-  const big = w.k === 'd', s = big ? 1.55 : 1, face = w.x > 0 ? -1 : 1, body = w.flash > 0 ? '#ffffff' : big ? '#4a3a4e' : '#77727f', dark = big ? '#33273a' : '#5a5562';
-  g.save(); g.translate(w.x + face * (w.lunge || 0) * 24, -(w.lunge || 0) * 10); g.scale(face * s, s);
-  if (fallen) { g.globalAlpha = Math.min(1, w.t * 1.5); g.translate(0, -8); g.rotate((1.1 - w.t) * -2.4); }
+function wolf(g, w, fallen) {
+  const big = w.k === 'd', arm = w.k === 'a', s = big ? 1.55 : arm ? 1.12 : 1, face = w.x > 0 ? -1 : 1, body = w.flash > 0 ? '#ffffff' : big ? '#4a3a4e' : w.cold ? '#7f9cb8' : '#77727f', dark = big ? '#33273a' : '#5a5562';
+  g.save(); g.translate(w.x + face * (w.lunge || 0) * 24, -(w.lunge || 0) * 10); g.scale(face * s, s); if (fallen) { g.globalAlpha = Math.min(1, w.t * 1.5); g.translate(0, -8); g.rotate((1.1 - w.t) * -2.4); }
   const run = fallen ? 0 : w.biting ? Math.sin(w.step * .4) * .15 : 1, a = Math.sin(w.step || 0) * run, b = Math.cos(w.step || 0) * run;
   for (const [x, k, c] of [[-20, a, dark], [16, b, dark], [-14, -a, body], [21, -b, body]]) { line(g, INK, 9, x, -18, x + k * 11, -2 + Math.min(0, k) * 4); line(g, c, 5.5, x, -18, x + k * 11, -2 + Math.min(0, k) * 4); }
-  const shape = () => { g.beginPath(); for (const [x, y] of [[-26, -28], [-48, -36 - b * 4], [-30, -20], [-24, -13], [14, -13], [24, -17], [34, -22], [52, -20 + a], [54, -26], [38, -37], [35, -48], [27, -38], [12, -33], [-8, -31]]) g.lineTo(x, y); g.closePath(); };
-  shape(); g.fillStyle = body; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
-  if (!fallen) dot(g, '#ff5a4e', 38, -30, 2.6); poly(g, '#fff', 45, -21, 47, -15, 50, -21); g.restore();
-  if (!fallen && w.hp < w.full) { const l = big ? 54 : 34, y = big ? -92 : -62; box(g, INK, w.x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', w.x - l / 2, y, l * Math.max(0, w.hp) / w.full, 4, 2); }
+  g.beginPath(); for (const [x, y] of [[-26, -28], [-48, -36 - b * 4], [-30, -20], [-24, -13], [14, -13], [24, -17], [34, -22], [52, -20 + a], [54, -26], [38, -37], [35, -48], [27, -38], [12, -33], [-8, -31]]) g.lineTo(x, y); g.closePath(); g.fillStyle = body; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+  if (arm) { for (const x of [-22, -7, 8]) { poly(g, INK, x - 2, -36, x + 16, -37, x + 17, -16, x - 1, -16); poly(g, '#c3ccd6', x, -34, x + 14, -35, x + 15, -18, x + 1, -18); } poly(g, INK, 26, -43, 42, -41, 48, -31, 28, -28); poly(g, '#c3ccd6', 28, -40, 41, -38, 45, -32, 30, -30); }
+  if (!fallen) dot(g, '#ff5a4e', 38, -30, 2.6); poly(g, '#fff', 45, -21, 47, -15, 50, -21); g.restore(); if (!fallen && w.hp < w.full) bar(g, w.x, big ? -92 : -64, big ? 54 : 34, w.hp / w.full);
 }
 /* A dwarf standing at x, y. */
 export function dwarf(g, x, y, s, colour, t, o = {}) {

@@ -4,7 +4,7 @@ A co-op game for three. Two players fire crossbows from the roof of a war wagon,
 
 The last spark of the great forge has to reach the mountain, and the only road runs through the Hollowwood. Survive seven nights.
 
-**This is an early test version.** It has wolves, loot, sounds and losing. The three workbenches are new. Artifacts are not in yet.
+Each of the seven nights adds something: wolves, bats, forks in the road, fires, armoured wolves and new bolts, spells, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
 
 ## How to play
 
@@ -13,24 +13,26 @@ The last spark of the great forge has to reach the mountain, and the only road r
 3. The other two type the code, pick **Back crossbow** or **Inside the wagon**, and press **Join**.
 4. When everyone is at the camp, the host presses **Set off**.
 
-**Crossbows:** move the mouse or a finger to aim, and press to fire. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook never uses a bolt. Basic bolts never run out. Sharp bolts hit three times as hard: click the ammo panel, or press 1 and 2, to switch.
+**Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. Press 1 to 4, or click the panel, to change bolts.
 
-**Inside:** tap a damaged part of the wagon to repair it. **Peek** looks outside. There are three workbenches, one open at a time:
+**Inside:** tap a damaged part of the wagon to repair it, or a burning one to put it out. **Peek** looks outside. There are three workbenches, one open at a time:
 
 - **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
-- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road.
+- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 6, the same puzzles cast spells.
 
 **Practise inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
 
-If any part of the wagon reaches zero, the run is over.
+If any part of the wagon reaches zero, the run is over. The host can start at a later night from the camp, to try things out.
 
 ## The files
 
 - `index.html`: the main page, which connects everything else
 - `rules.js`: every number and difficulty setting (raise the version number here and in `index.html` with each change)
 - `connect.js`: join codes and passing updates between players
-- `world.js`: the wagon and the road, run by the host's computer
+- `world.js`: the wagon, the enemies and the rules, run by the host's computer
+- `view.js`: what each screen knows, filled in smoothly between updates
+- `artifacts.js`: every artifact
 - `roof.js`: the view from outside
 - `inside.js`: the wagon keeper's screen
 - `bench-dwarves.js`, `bench-potions.js`, `bench-runes.js`: the three workbenches

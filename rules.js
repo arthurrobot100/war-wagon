@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 4;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 5;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -10,85 +10,98 @@ export const SEATS = {
 export const PARTS = ['Back', 'Middle', 'Front'];
 export const LOOT = ['silver', 'herbs', 'moonstones'];
 
-export const WAGON = {
-  speed: 120,             // how fast the road goes by
-  health: 100,            // each of the three parts; if any part reaches 0, the run is over
-};
+export const WAGON = { speed: 120, health: 100 };   // health is for each part; if any part reaches 0, the run is over
 
+/* The seven nights. "every" is the seconds between enemies; "mix" is how likely each kind is.
+   w wolf, d dire wolf, a armoured wolf, b bat, i wisp (starts fires). "pack" is how many wolves come in a rush. */
 export const NIGHTS = {
-  count: 7,               // reach the end of the last one to win
-  seconds: 120,           // length of each night
-  rest: 6,                // quiet seconds at the start of each night
+  seconds: 120, rest: 6,
+  lastPush: 0.75,         // enemies come this much quicker in the last third of a night
+  packWarn: 8,            // seconds of warning before a pack
+  list: [
+    { name: 'The forest edge',   fresh: 'Wolves hunt from both ends',                         every: 5.8, mix: { w: 1 }, pack: 0 },
+    { name: 'Bat hollow',        fresh: 'Bats dive at the middle. Either crossbow can hit them', every: 3.9, mix: { w: .68, b: .28, d: .04 }, pack: 3 },
+    { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.9, mix: { w: .65, b: .25, d: .10 }, pack: 5 },
+    { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 2.25, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 7 },
+    { name: 'The storm road',    fresh: 'Armoured wolves shrug off basic bolts. The forge can make new kinds', every: 1.75, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 9 },
+    { name: 'The frozen pass',   fresh: 'Moonstones can now cast spells',                     every: 1.4, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 11 },
+    { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.15, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
+  ],
+  packsAt: [48, 100],     // seconds into the night
 };
+export const UNLOCK = { forks: 3, steal: 4, fire: 4, ammo: 5, spells: 6, boss: 7 };   // the night each thing begins
 
-export const WOLVES = {
-  every: 5.2,             // seconds between wolves on night 1
-  fasterEachNight: 0.82,  // night 2 is 0.82 of that, night 3 is 0.82 again...
-  lastPush: 0.7,          // and quicker still in the last third of a night
-  pairChance: 0.12,       // for each night after the second, chance that two come together
-  direChance: 0.07,       // for each night after the first, chance of a dire wolf
-  wolf: { health: 3, speed: 72, bite: 5,  biteEvery: 1.3, drops: 0.65 },
-  dire: { health: 9, speed: 48, bite: 10, biteEvery: 1.8, drops: 1, shakesMiddle: 5 },
-  startsAt: 440,          // how far away they appear
-  bitesAt: 140,           // how close they get
+export const ENEMIES = {
+  w: { name: 'wolves',          health: 3,  speed: 76, bite: 6,  every: 1.3, drops: .60, big: 1 },
+  d: { name: 'a dire wolf',     health: 10, speed: 50, bite: 12, every: 1.8, drops: 1, count: 2, big: 1.55, shakes: 6 },
+  a: { name: 'armoured wolves', health: 5,  speed: 62, bite: 8,  every: 1.4, drops: .9, big: 1.12, basicTimes: .4 },
+  b: { name: 'bats',            health: 1,  speed: 165, bite: 7, hover: [.3, 1.2], dive: 300, drops: .35, fly: 1 },
+  i: { name: 'fire',            health: 2,  speed: 78, drops: .25, fly: 1 },
+  v: { name: 'the vampire lord', health: 300, bite: 13, every: 3.6, fly: 1, comesAt: 36 },
 };
+export const WOLVES = { startsAt: 440, bitesAt: 140 };
 
-export const ROCKS = { firstAfter: 16, minGap: 15, maxGap: 25, damage: 12, middleChance: 0.6 };
+export const ROCKS = { firstAfter: 18, minGap: 16, maxGap: 27, damage: 8, middleChance: .5, lantern: .45 };
+
+export const FIRE = { starts: 5, grows: .5, most: 10, hurts: .42, tap: .5, crew: .2 };   // a fire's size goes from 0 to 10; each point hurts this much a second
 
 export const REPAIR = {
-  heals: 3,               // each tap
+  heals: 2.2,             // each tap
   tapsPerSecond: 6,       // faster tapping than this does nothing extra
-  rescueBelow: 20,        // when a part is nearly gone...
+  rescueBelow: 18,        // when a part is nearly gone...
   rescueTimes: 1.5,       // ...each tap mends this much more
 };
 
 export const BOW = {
-  reload: 0.55,           // seconds between bolts
-  boltSpeed: 460,
-  gravity: 150,
-  lowest: -1.35, highest: 1.25,   // how far down and up a crossbow can aim (radians)
-  basic: 1,               // damage; basic bolts never run out
-  sharp: 3,               // damage of a sharp bolt from the forge
+  reload: .55, boltSpeed: 460, gravity: 150,
+  lowest: -1.35, highest: 2.75,          // radians: from the road below, up and over the wagon's roof
+  kinds: ['Basic', 'Sharp', 'Frost', 'Fire'],
+  damage: [1, 3, 2, 2],
+  chill: 4, splash: 70,                  // frost slows for this many seconds; fire bolts burst this wide
 };
-
-export const HOOK = { reload: 0.4, speed: 950, reach: 34 };   // the grappling hook: only grabs loot, never uses a bolt
-
-export const DROPS = { silver: 0.5, herbs: 0.4, stays: 7 };   // the rest are moonstones; seconds before loot fades
+export const HOOK = { reload: .4, speed: 950, reach: 34 };   // only grabs loot, never uses a bolt
+export const DROPS = { silver: .48, herbs: .38, stays: 7 };   // the rest are moonstones
 
 export const DWARVES = {
   stations: ['Forge', 'Healer', 'Repairs'], slots: 4,
-  start: [                // stars for forge, healer, repairs, and where each one begins
-    { trade: 0, stars: [3, 1, 1], at: 0 }, { trade: 1, stars: [1, 3, 1], at: 1 },
-    { trade: 2, stars: [1, 1, 3], at: 2 }, { trade: 3, stars: [1, 1, 1], at: 2 },
+  start: [                // skill at the forge, healing, repairs, and where each one begins
+    { trade: 0, stars: [2, 1, 1], at: 0 }, { trade: 1, stars: [1, 2, 1], at: 1 },
+    { trade: 2, stars: [1, 1, 2], at: 2 }, { trade: 3, stars: [1, 1, 1], at: 2 },
   ],
-  work: [0, 1, 1.5, 2],   // how much a dwarf with 0, 1, 2 or 3 stars gets done
-  walk: 1.5,              // seconds to change jobs
-  learn: 50,              // seconds at a job to earn the next star there
+  work: [0, 1, 1.6, 2.4], // how much a dwarf with skill 1, 2 or 3 gets done
+  walk: 2,                // seconds to change jobs
+  learn: [0, 150, 330],   // seconds at a job to go from 1 to 2, and from 2 to 3. Moving away keeps what was learnt
 };
-export const FORGE = { silver: 1, work: 14, gives: 3, most: 40 };   // one silver becomes this many sharp bolts for EACH crossbow
-export const REPAIRS = { heals: 0.32 };     // health per second for each bit of work, on the worst part
-export const HEALER = { heals: 1.1 };       // health per second for each bit of work, for both shooters
-
-export const SHOOTER = { health: 100, bite: 8, direBite: 16, rock: 5, downFor: 8, backWith: 45 };   // bitten too often, a shooter is knocked down for a while
+export const FORGE = { work: 13, gives: 3, most: 40, costs: [null, [1, 0, 0], [1, 1, 0], [2, 0, 0]] };   // cost of each batch: silver, herbs, moonstones
+export const REPAIRS = { heals: .22 };
+export const HEALER = { heals: .9 };
+export const SHOOTER = { health: 100, bite: 9, direBite: 18, rock: 5, downFor: 9, backWith: 45 };
 
 export const BREW = {
-  gems: 18,               // gems to match before a potion is ready
-  herbs: 2,               // herbs each potion uses
-  mend: 15,               // mends every part this much
-  haste: { lasts: 12, reload: 0.5 },
-  frost: { lasts: 10, slow: 0.45 },
+  gems: 28, herbs: 2, mend: 10,
+  haste: { lasts: 9, reload: .6 },
+  frost: { lasts: 8, slow: .55 },        // also puts out every fire
 };
 
-export const FORK = {
-  fromNight: 3,           // the first night with a fork
-  warnAt: 30, choiceAt: 75,   // seconds into the night: runes wake up, and the road splits
-  lasts: 40,
-  safe: 1.6, rough: 0.6,  // time between wolves is multiplied by this
-  roughLoot: 1,           // extra loot from each wolf on the rough road
+export const FORK = { warnAt: 20, choiceAt: 66, lasts: 30, safe: 1.45, rough: .7, roughLoot: 1 };
+export const SPELLS = {
+  names: ['Ward', 'Storm', 'Swift hands'],
+  about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarves work three times as fast for 15 seconds'],
+  ward: 8, storm: 4, swift: 15, swiftTimes: 3,
 };
 
-export const PRACTICE = { lootEvery: 3.5, rockEvery: 8, rockDamage: 15, warnAt: 12, choiceAt: 85, length: 110 };
+export const REST = {
+  seconds: 75,            // then anyone who has not chosen gets a random pick
+  mends: 6,               // every part, just for stopping
+  jobs: [
+    { name: 'Mend the wagon', about: '+10 to every part', mend: 10 },
+    { name: 'Forage',         about: '+2 silver and +2 herbs', loot: [2, 2, 0] },
+    { name: 'Dig for moonstones', about: '+1 moonstone', loot: [0, 0, 1] },
+    { name: 'Train the dwarves', about: 'Every dwarf gets better at the job they are in', train: 45 },
+  ],
+};
 
+export const PRACTICE = { lootEvery: 3.5, rockEvery: 9, rockDamage: 15, fireEvery: 26, warnAt: 12, choiceAt: 80, length: 110 };
 export const STORY = { secondsEach: 8 };
 
 export const NET = {

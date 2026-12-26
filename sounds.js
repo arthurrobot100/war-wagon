@@ -1,7 +1,7 @@
 // Every sound, made on the spot, so there are no sound files to load.
 // Sounds come from the left or right to match where things happen. Inside the wagon,
 // anything outdoors is muffled until the keeper peeks out.
-let ac, master, out, muffle, wheelGain, on = true;
+let ac, master, out, muffle, wheelGain, rainGain, on = true;
 try { on = localStorage.getItem('ww-sound') !== 'off'; } catch {}
 
 export function startSound() {          // must be called from a tap or a click
@@ -11,7 +11,7 @@ export function startSound() {          // must be called from a tap or a click
     ac = new A(); master = ac.createGain(); master.gain.value = on ? .8 : 0;
     const squash = ac.createDynamicsCompressor(); master.connect(squash); squash.connect(ac.destination);
     muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master); out = muffle;
-    wheelGain = loop(130, 1.2, muffle);
+    wheelGain = loop(130, 1.2, muffle); rainGain = loop(2600, .3, muffle);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
@@ -28,9 +28,14 @@ function burst(freq, len, vol, pan = 0, to = out, wait = 0, q = 1) { const [g, t
 const vary = v => v * (.93 + Math.random() * .14), side = x => x / 260;
 
 const S = {
-  shoot: (x, sharp) => { tone(vary(sharp ? 420 : 300), 90, .13, .22, 'triangle', side(x)); burst(sharp ? 3800 : 2200, .07, .14, side(x)); },
+  shoot: (x, type) => { tone(vary([300, 420, 520, 240][type] || 300), 90, .13, .22, 'triangle', side(x)); burst([2200, 3800, 5200, 1200][type] || 2200, .07, .14, side(x)); if (type === 3) burst(700, .25, .2, side(x)); },
+  hit: (x, clink) => { if (clink) { tone(2300, 2100, .12, .12, 'square', side(x)); return; } burst(500, .1, .4, side(x)); tone(vary(170), 70, .12, .3, 'square', side(x)); },
   hook: x => { burst(3200, .12, .16, side(x)); tone(900, 1500, .12, .06, 'sine', side(x)); },
-  hit: x => { burst(500, .1, .4, side(x)); tone(vary(170), 70, .12, .3, 'square', side(x)); },
+  bat: x => { tone(vary(2500), 3600, .07, .07, 'sawtooth', side(x)); tone(vary(2900), 2000, .09, .06, 'sawtooth', side(x), out, .06); },
+  fire: () => { burst(500, .5, .6, 0, master); burst(1300, .35, .35, 0, master, .06); }, hiss: () => burst(4200, .09, .13, 0, master), out: () => { burst(3600, .5, .25, 0, master); tone(700, 300, .2, .06, 'sine', 0, master); },
+  steal: () => [900, 700, 520].forEach((f, i) => tone(f, f * .9, .1, .13, 'square', 0, master, i * .07)), pack: s => { for (let k = 0; k < 3; k++) { tone(280 + k * 50, 540 + k * 40, .5, .13, 'triangle', s * .8, master, k * .25); tone(540 + k * 40, 300, .8, .12, 'triangle', s * .8, master, k * .25 + .45); } },
+  boss: () => { tone(90, 45, 1.6, .5, 'sawtooth', 0, master); tone(135, 62, 1.6, .3, 'square', 0, master, .1); burst(300, 1.2, .4, 0, master); }, claw: () => { burst(1800, .16, .4, 0, master); tone(200, 60, .3, .4, 'sawtooth', 0, master); },
+  cast: k => { if (k === 1) { burst(900, .7, .8, 0, master); tone(120, 40, .9, .6, 'sawtooth', 0, master); } else [523, 784, 1047, 1568].forEach((f, i) => tone(f, f * 1.01, .5, .12, 'sine', 0, master, i * .06)); }, chose: () => [660, 990].forEach((f, i) => tone(f, f, .25, .13, 'triangle', 0, master, i * .1)),
   down: (x, big) => { tone(vary(big ? 380 : 720), big ? 120 : 260, big ? .55 : .3, .22, 'sawtooth', side(x)); },
   bite: (x, big) => { tone(vary(big ? 75 : 120), 50, .3, .35, 'sawtooth', side(x)); burst(big ? 500 : 1100, .16, .4, side(x)); },
   rock: () => { tone(95, 38, .4, .7, 'sine', 0, master); burst(260, .3, .55, 0, master); },
@@ -73,9 +78,9 @@ function crackle(size, t) {
 let bellAt = 0;
 /* the steady sounds: wheels, fire, and a warning bell when a part is nearly gone */
 export function steady(view, muffled) {
-  if (!ac) return; const t = ac.currentTime, low = Math.min(...view.hp), riding = view.phase === 'ride';
+  if (!ac) return; const t = ac.currentTime, low = Math.min(...view.hp), heat = Math.max(0, ...(view.fires || [])), riding = view.phase === 'ride';
   muffle.frequency.setTargetAtTime(muffled ? 750 : 20000, t, .08);
   wheelGain.gain.setTargetAtTime(view.moving ? .28 : 0, t, .3);
-  crackle(riding && low < 35 ? .35 + (35 - low) / 35 * .65 : view.phase === 'camp' ? .16 : 0, t);
+  crackle(riding && heat ? .4 + heat / 10 * .6 : view.phase === 'camp' || view.phase === 'rest' ? .16 : 0, t); rainGain.gain.setTargetAtTime(riding && view.night === 5 && !view.practice ? .07 : 0, t, .5);
   if (riding && low < 22 && t > bellAt) { bellAt = t + 1.5; play('bell'); }
 }

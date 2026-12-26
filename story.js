@@ -9,15 +9,15 @@ export const TEXT = [
   'Seven nights to the castle gate. Keep the wagon whole. Keep the spark lit.',
 ];
 export const panelAt = t => Math.min(TEXT.length - 1, Math.floor(t / STORY.secondsEach));
-const whole = { hp: [100, 100, 100], aim: { front: .15, back: .15 }, seats: { front: { on: 1 }, back: { on: 1 } }, clock: 0 };
+const whole = { hp: [100, 100, 100], aim: { front: .15, back: .15 }, fires: [], most: 100, seats: { front: { on: 1 }, back: { on: 1 } }, clock: 0 };
 const night = (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#12162f'); a.addColorStop(1, '#343c6e'); g.fillStyle = a; g.fillRect(0, 0, w, h); for (let i = 0; i < 50; i++) dot(g, '#ffffff99', rnd(i) * w, rnd(i + 50) * h * .6, .6 + rnd(i + 9)); };
 const spark = (g, x, y, r, t) => { dot(g, '#ffb63d22', x, y, r * (3.4 + Math.sin(t * 6) * .4)); dot(g, '#ffb63d55', x, y, r * 2); dot(g, '#ffd77a', x, y, r); dot(g, '#fff6d8', x, y, r * .5); };
 const bat = (g, x, y, s, t) => { const f = Math.sin(t * 9) * 14; poly(g, '#0a0a14', x, y, x - 20 * s, y - 18 * s, x - 62 * s, y - (12 + f) * s, x - 40 * s, y + 4 * s, x - 20 * s, y + 8 * s, x, y + 22 * s, x + 20 * s, y + 8 * s, x + 40 * s, y + 4 * s, x + 62 * s, y - (12 + f) * s, x + 20 * s, y - 18 * s); dot(g, '#ff4a40', x - 6 * s, y, 3 * s); dot(g, '#ff4a40', x + 6 * s, y, 3 * s); };
 
 export function drawCamp(cv, view) {
   const [g, w, h] = fit(cv); if (!w || !h) return; const s = Math.min(w / 640, h / 320), cx = w / 2, ground = h * .74, t = view.clock;
-  forest(g, w, h, s, cx, ground, 40);
-  g.save(); g.translate(cx - 150 * s, ground + 14 * s); g.scale(s * .95, s * .95); wagon(g, { ...whole, dist: 0, seats: view.seats, clock: t }); g.restore();
+  forest(g, w, h, s, cx, ground, 40, view.phase === 'rest' ? view.night : 1, t);
+  g.save(); g.translate(cx - 150 * s, ground + 14 * s); g.scale(s * .95, s * .95); wagon(g, { ...whole, dist: 0, seats: view.seats, clock: t, hp: view.hp, most: view.most }); g.restore();
   g.save(); g.translate(cx + 130 * s, ground + 44 * s); g.scale(s, s);
   dot(g, '#ffb63d14', 0, -20, 170 + Math.sin(t * 5) * 6); dot(g, '#ffb63d1c', 0, -20, 90 + Math.sin(t * 7) * 5); line(g, INK, 12, -26, 2, 26, -6); line(g, '#6b4526', 7, -26, 2, 26, -6); line(g, INK, 12, -26, -6, 26, 2); line(g, '#7d5230', 7, -26, -6, 26, 2); flames(g, 0, 0, .8, t);
   [['front', -78], ['back', 78], ['inside', 150]].forEach(([k, x], i) => { const p = view.seats[k]; if (p?.on) dwarf(g, x, 6 + (i === 2 ? -6 : 0), .95, SEATS[k].colour, t + i * 1.3, { flip: x > 0, beard: ['#b5552e', '#d9b45a', '#8a8f98'][i], lively: false }); else { g.globalAlpha = .35; box(g, INK, x - 20, -14, 40, 18, 7); box(g, '#7d5230', x - 17, -11, 34, 12, 5); g.globalAlpha = 1; } });

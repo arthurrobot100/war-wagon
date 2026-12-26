@@ -1,0 +1,108 @@
+// What each player's screen knows: it follows the host's updates and fills in the movement between them.
+// A crossbow's own hits are decided on its own screen, so a slow connection never costs a shot.
+import { WAGON, NIGHTS, UNLOCK, ENEMIES, BOW, HOOK, PRACTICE, STORY, SHOOTER } from './rules.js';
+import { boltDamage, nextCount, clamp, num, list } from './world.js';
+import { ARTIFACTS } from './artifacts.js';
+
+const three = [0, 1, 2], GEAR = { hx: 36, hy: 24, cy: 24 };
+/* how big a target each enemy is */
+const target = k => k === 'v' ? { hx: 40, hy: 46, cy: 0 } : ENEMIES[k].fly ? { hx: 23, hy: 20, cy: 0 } : { hx: GEAR.hx * ENEMIES[k].big, hy: GEAR.hy * ENEMIES[k].big, cy: GEAR.cy * ENEMIES[k].big };
+
+export class View {
+  constructor(seat) {
+    this.seat = seat; this.phase = 'camp'; this.dist = 0; this.target = null; this.hp = [100, 100, 100]; this.most = 100; this.aim = { front: .1, back: .1 }; this.want = { front: .1, back: .1 }; this.seats = {};
+    this.bolts = []; this.puffs = []; this.foes = new Map(); this.loot = []; this.gone = new Map(); this.flying = []; this.fallen = []; this.stash = [0, 0, 0]; this.ammo = [[0, 0, 0, 0], [0, 0, 0, 0]]; this.used = []; this.use = 1; this.shot = 0;
+    this.jolt = 0; this.lastEvent = 0; this.news = []; this.heard = []; this.struck = []; this.night = 1; this.nightT = 0; this.storyT = 0; this.banner = 0; this.over = null; this.clock = 0; this.zaps = []; this.flash = 0;
+    this.practice = this.paused = false; this.dwarves = []; this.forge = 0; this.forging = 1; this.crew = [100, 100]; this.down = [0, 0]; this.boosts = [0, 0, 0, 0]; this.fork = null; this.way = 0; this.wayT = 0; this.charm = null; this.fires = [0, 0, 0]; this.pack = 0; this.arts = [[], [], []]; this.rest = null; this.hook = null; this.hooked = 0;
+  }
+  get moving() { return !this.paused && (this.phase === 'ride' || this.phase === 'story'); }
+  get mine() { return this.seat === 'front' ? 0 : this.seat === 'back' ? 1 : 2; }
+  get road() { return clamp(this.nightT / this.length, 0, 1); }
+  get length() { return this.practice ? PRACTICE.length : NIGHTS.seconds; }
+  get left() { return Math.max(0, Math.ceil(this.length - this.nightT)); }
+  get loaded() { return this.use && this.ammo[this.mine]?.[this.use] > 0 ? this.use : 0; }
+  get boss() { for (const e of this.foes.values()) if (e.k === 'v') return e; return null; }
+  get haste() { return this.boosts[0]; } get frost() { return this.boosts[1]; } get ward() { return this.boosts[2]; } get swift() { return this.boosts[3]; }
+  open(what) { return this.practice || this.night >= UNLOCK[what]; }
+  has(id, who = this.mine) { let n = 0; for (const a of this.arts[who] || []) if (a === id) n++; return n; }
+  count(side) { let n = 0; for (const e of this.foes.values()) if (e.hp > 0 && (side === 0 ? e.k === 'b' : !ENEMIES[e.k].fly && Math.sign(e.x) === side)) n++; return n; }
+
+  apply(s) {
+    if (!s || !Array.isArray(s.hp)) return; const d = num(s.d), first = this.target === null;
+    if (first) { this.dist = d; this.lastEvent = Math.max(0, ...list(s.ev).map(e => num(e.id))); }
+    this.target = d; this.most = num(s.mx, 100); this.hp = three.map(k => clamp(num(s.hp[k], 100), 0, this.most)); this.want = { front: num(s.aim?.[0], .1), back: num(s.aim?.[1], .1) }; this.seats = s.seats || {};
+    if (this.phase !== s.ph) { this.phase = ['camp', 'story', 'ride', 'rest', 'over'].includes(s.ph) ? s.ph : 'camp'; this.foes.clear(); this.fallen = []; this.bolts = []; this.hook = null; }
+    this.night = num(s.n, 1); this.nightT = num(s.nt); if (first || Math.abs(this.storyT - num(s.st)) > .5) this.storyT = num(s.st);
+    this.stash = three.map(k => num(s.s?.[k])); this.over = s.over && typeof s.over === 'object' ? s.over : null; this.practice = !!s.p; this.paused = !!s.pz; this.fires = three.map(k => num(s.fi?.[k])); this.pack = num(s.pk);
+    this.forge = num(s.fg?.[0]); this.forging = clamp(num(s.fg?.[1], 1) | 0, 1, 3); this.crew = [0, 1].map(k => num(s.cr?.[k], 100)); this.down = [0, 1].map(k => num(s.dn?.[k])); this.boosts = [0, 1, 2, 3].map(k => num(s.bo?.[k]));
+    this.arts = three.map(k => list(s.ar?.[k]).filter(a => ARTIFACTS[a]).slice(0, 40));
+    this.dwarves = list(s.dw).filter(Array.isArray).slice(0, 12).map(([id, trade, at, slot, busy, a, b, c, x, y, z]) => ({ id, trade: num(trade), at: num(at), slot: num(slot), busy: num(busy), stars: [a, b, c].map(v => clamp(num(v, 1) | 0, 1, 3)), xp: [x, y, z].map(v => clamp(num(v), 0, 1)) }));
+    this.fork = Array.isArray(s.fk) ? { id: num(s.fk[0]), lit: !!s.fk[1], solved: !!s.fk[2], left: num(s.fk[3]) } : null; this.way = num(s.rd?.[0]); this.wayT = num(s.rd?.[1]); this.charm = Array.isArray(s.ch) ? { id: num(s.ch[0]), which: clamp(num(s.ch[1]) | 0, 0, 2) } : null;
+    this.rest = s.rs && typeof s.rs === 'object' ? { t: num(s.rs.t), of: three.map(k => list(s.rs.of?.[k]).filter(a => ARTIFACTS[a])), got: three.map(k => num(s.rs.got?.[k], -1)), job: three.map(k => num(s.rs.job?.[k], -1)) } : null;
+    // bolts already loosed here, but not yet counted by the host
+    this.used = this.used.filter(u => this.clock - u[1] < .5); this.ammo = [0, 1].map(b => [0, 1, 2, 3].map(k => num(s.am?.[b]?.[k]))); if (this.seat === 'back') for (const [k] of this.used) this.ammo[1][k] = Math.max(0, this.ammo[1][k] - 1);
+    const here = new Set();
+    for (const a of list(s.e).slice(0, 120)) {
+      if (!Array.isArray(a) || !ENEMIES[a[1]]) continue; const [id, k, x, y, hp, flags, v] = a; here.add(id); let e = this.foes.get(id);
+      if (!e) { e = { id, k, x: num(x), y: num(y), hp: num(hp), full: ENEMIES[k].health, lunge: 0, hold: 0, step: id * 1.7, flash: 0 }; this.foes.set(id, e); }
+      e.want = num(x); e.wantY = num(y); e.v = num(v); e.biting = !!(flags & 1); e.cold = !!(flags & 2); e.carrying = !!(flags & 4); e.hp = this.clock < e.hold ? Math.min(e.hp, num(hp)) : num(hp);
+    }
+    for (const id of this.foes.keys()) if (!here.has(id)) this.foes.delete(id);
+    this.loot = list(s.l).slice(0, 60).filter(Array.isArray).map(([id, k, x, y, t]) => ({ id, k: clamp(num(k) | 0, 0, 2), x: num(x), y: num(y), t: num(t) })).filter(l => !(this.gone.get(l.id) > this.clock));
+    for (const e of list(s.ev)) if (num(e.id) > this.lastEvent) { this.lastEvent = e.id; this.show(e); }
+  }
+  show(e) {
+    const part = three.includes(e.part) ? e.part : null, x = num(e.x), y = num(e.y);
+    if (e.k === 'bolt') { if (e.who !== this.seat) { this.bolt(e.who === 'front' ? 'front' : 'back', num(e.a), clamp(num(e.s) | 0, 0, 3), false); this.heard.push([e.who === 'front' ? 100 : -100, num(e.s)]); } return; }
+    if (e.k === 'bump' && part !== null) { this.jolt = 1; this.puff(part, 'dust', 9); } if (e.k === 'fix' && part !== null) this.puff(part, 'spark', 4); if ((e.k === 'douse' || e.k === 'out') && part !== null) this.puff(part, 'steam', e.k === 'out' ? 12 : 4);
+    if (e.k === 'bite' && part !== null) { const w = this.foes.get(e.w); if (w) w.lunge = 1; e.kind = w?.k; this.jolt = Math.max(this.jolt, w?.k === 'd' ? .7 : .2); this.puff(part, 'wood', 4); }
+    if (e.k === 'claw' && part !== null) { this.zaps.push({ x, y, tx: -73 + part * 73, ty: 60, c: '#ff4a5e', t: .4 }); this.jolt = .8; this.puff(part, 'wood', 8); }
+    if (e.k === 'down') { if (ENEMIES[e.d]?.fly) this.burst(x, y, e.d === 'i' ? 'spark' : 'bat', 9); else this.fallen.push({ x, k: ENEMIES[e.d] ? e.d : 'w', t: 1.1 }); }
+    if (e.k === 'grab') this.flying.push({ k: clamp(num(e.l) | 0, 0, 2), x, y, t: 0 }); if (e.k === 'night') this.banner = 5.5; if (e.k === 'pour' && !e.what) three.forEach(p => this.puff(p, 'heal', 8));
+    if (e.k === 'cast' && e.which === 1) { this.flash = 1; for (const f of this.foes.values()) this.zaps.push({ x: f.x + 30, y: 330, tx: f.x, ty: f.y + 20, c: '#cfe4ff', t: .45 }); }
+    this.news.push(e);
+  }
+  burst(x, y, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x, y, vx: (Math.random() - .5) * 170, vy: (Math.random() - .2) * 110, t: .5 }); }
+  puff(part, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x: -73.4 + part * 73.4 + (Math.random() - .5) * 60, y: k === 'dust' ? 0 : 30 + Math.random() * 60, vx: (Math.random() - .5) * 90, vy: 20 + Math.random() * 60, t: .7 }); }
+  bolt(who, a, type, mine) { const s = who === 'front' ? 1 : -1; this.bolts.push({ who, type, mine, left: mine ? this.has('pierce') : 0, done: [], x: s * (88 + Math.cos(a) * 30), y: 140 + Math.sin(a) * 30, vx: s * Math.cos(a) * BOW.boltSpeed, vy: Math.sin(a) * BOW.boltSpeed, t: 2.2 }); }
+  fire(a) {
+    const type = this.phase === 'ride' ? this.loaded : 0; if (type) { this.ammo[this.mine][type]--; this.used.push([type, this.clock]); } this.bolt(this.seat, a, type, true);
+    if (this.has('twin') && ++this.shot % 5 === 0) { this.bolt(this.seat, a + .1, type, true); this.bolt(this.seat, a - .1, type, true); } return type;
+  }
+  touching(b) { for (const e of this.foes.values()) { if (e.hp <= 0 || b.done.includes(e.id)) continue; const T = target(e.k); if (((b.x - e.x) / T.hx) ** 2 + ((b.y - e.y - T.cy) / T.hy) ** 2 < 1) return e; } return null; }
+  report(input, id, type) { input.hits.push([nextCount(), id, type]); if (input.hits.length > 24) input.hits.shift(); }
+  wound(input, e, type) { this.report(input, e.id, type); e.hp -= boltDamage(e.k, type, this.has('head')); e.hold = this.clock + 1.2; e.flash = .12; if (e.hp <= 0 && ENEMIES[e.k].fly && e.k !== 'v') e.hp = 0; }
+  strike(b, input) {
+    const e = this.touching(b);
+    if (e) {
+      e.flash = .12; this.struck.push([b.x, e.k === 'a' && b.type === 0]); b.done.push(e.id); this.burst(b.x, b.y, b.type === 2 ? 'ice' : 'spark', 5);
+      if (b.mine) { this.wound(input, e, b.type); if (b.type === 3) for (const o of this.foes.values()) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < BOW.splash) this.wound(input, o, 3); }
+      if (b.type === 3) this.burst(b.x, b.y, 'flame', 14); return b.left-- <= 0;
+    }
+    if (b.mine) for (const l of this.loot) if (Math.hypot(b.x - l.x, b.y - l.y) < 24) { this.report(input, l.id, b.type); this.gone.set(l.id, this.clock + 2); this.loot = this.loot.filter(o => o !== l); break; }
+    return false;
+  }
+  /* The hook flies straight at the pointer, passes enemies by, and brings back loot. */
+  throwHook(x, y) { const s = this.seat === 'front' ? 1 : -1, d = Math.hypot(x - s * 88, y - 140) || 1; this.hook = { x: s * 88, y: 140, vx: (x - s * 88) / d * HOOK.speed, vy: (y - 140) / d * HOOK.speed, out: Math.min(d + 45, 480), back: false }; }
+  flyHook(dt, input) {
+    const h = this.hook, s = this.seat === 'front' ? 1 : -1, all = this.has('magnet'); if (h.back) { h.x += (s * 88 - h.x) * Math.min(1, dt * 14); h.y += (140 - h.y) * Math.min(1, dt * 14); if (Math.abs(h.x - s * 88) < 12) this.hook = null; return; }
+    for (let k = 0; k < 4 && !h.back; k++) {
+      const q = dt / 4; h.x += h.vx * q; h.y += h.vy * q; h.out -= HOOK.speed * q;
+      for (const l of this.loot.filter(l => Math.hypot(h.x - l.x, h.y - l.y) < HOOK.reach * (all ? 1.8 : 1))) { this.report(input, l.id, 0); this.gone.set(l.id, this.clock + 2); this.loot = this.loot.filter(o => o !== l); this.hooked++; if (!all) { h.back = true; break; } }
+      if (h.out <= 0 || h.y < 0) h.back = true;
+    }
+  }
+  step(dt, input) {
+    if (this.paused) return;
+    this.clock += dt; const speed = this.moving ? WAGON.speed : 0; this.dist += speed * dt; if (this.phase === 'story') this.storyT += dt; if (this.phase === 'ride') this.nightT += dt * .5;
+    if (this.target !== null) { this.target += speed * dt; const gap = this.target - this.dist; if (Math.abs(gap) > 400) this.dist = this.target; else this.dist += gap * Math.min(1, dt * 4); }
+    for (const k of ['front', 'back']) this.aim[k] = k === this.seat ? input.aim : this.aim[k] + (this.want[k] - this.aim[k]) * Math.min(1, dt * 14);
+    for (const e of this.foes.values()) { if (e.v && !e.biting && this.phase === 'ride') { const m = Math.sign(e.want) * e.v * dt; e.x -= m; e.want -= m; } e.x += (e.want - e.x) * Math.min(1, dt * 9); e.y += (e.wantY - e.y) * Math.min(1, dt * 9); e.step += dt * (e.k === 'd' ? 8 : 11) * (e.cold ? .5 : 1); e.lunge = Math.max(0, e.lunge - dt * 3); e.flash = Math.max(0, e.flash - dt); }
+    if (this.hook) this.flyHook(dt, input);
+    for (const b of this.bolts) for (let k = 0; k < 3 && b.t > 0; k++) { const q = dt / 3; b.t -= q; b.vy -= BOW.gravity * q; b.x += b.vx * q; b.y += b.vy * q; if (b.y < 2 || (this.phase === 'ride' && this.strike(b, input))) b.t = 0; }   // short steps, so a fast bolt cannot jump over a wolf
+    this.bolts = this.bolts.filter(b => b.t > 0);
+    for (const p of this.puffs) { p.t -= dt; p.vy -= (p.k === 'steam' ? -40 : 90) * dt; p.y += p.vy * dt; p.x += p.vx * dt; } this.puffs = this.puffs.filter(p => p.t > 0); for (const f of this.flying) f.t += dt * 2; this.flying = this.flying.filter(f => f.t < 1);
+    for (const f of this.fallen) { f.t -= dt; f.x -= WAGON.speed * dt * .8; } this.fallen = this.fallen.filter(f => f.t > 0); for (const z of this.zaps) z.t -= dt; this.zaps = this.zaps.filter(z => z.t > 0);
+    this.jolt = Math.max(0, this.jolt - dt * 2.2); this.banner = Math.max(0, this.banner - dt); this.flash = Math.max(0, this.flash - dt * 2);
+  }
+}

@@ -19,7 +19,7 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 
 - **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
-- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 6, the same puzzles charge spells. Each spell holds one charge until it is cast.
+- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. Each spell holds one charge until it is cast.
 
 **Practice inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
 

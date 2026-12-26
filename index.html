@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=16","./artifacts.js":"./artifacts.js?v=16","./connect.js":"./connect.js?v=16","./world.js":"./world.js?v=16","./view.js":"./view.js?v=16","./roof.js":"./roof.js?v=16","./inside.js":"./inside.js?v=16","./looks.js":"./looks.js?v=16","./story.js":"./story.js?v=16","./ending.js":"./ending.js?v=16","./sounds.js":"./sounds.js?v=16","./bench-dwarves.js":"./bench-dwarves.js?v=16","./bench-potions.js":"./bench-potions.js?v=16","./bench-runes.js":"./bench-runes.js?v=16"}}
+{"imports":{"./rules.js":"./rules.js?v=17","./artifacts.js":"./artifacts.js?v=17","./connect.js":"./connect.js?v=17","./world.js":"./world.js?v=17","./view.js":"./view.js?v=17","./roof.js":"./roof.js?v=17","./inside.js":"./inside.js?v=17","./looks.js":"./looks.js?v=17","./story.js":"./story.js?v=17","./ending.js":"./ending.js?v=17","./sounds.js":"./sounds.js?v=17","./bench-dwarves.js":"./bench-dwarves.js?v=17","./bench-potions.js":"./bench-potions.js?v=17","./bench-runes.js":"./bench-runes.js?v=17"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -292,7 +292,7 @@ function stage() {
   const show = p === 'ride' && v.banner > 0; $('banner').hidden = !show;
   if (show) { $('banner').querySelector('h2').textContent = v.practice ? 'Practice' : `Night ${v.night}`; const n = NIGHTS.list[v.night - 1]; $('banner').querySelector('p').textContent = v.practice ? 'No wolves. Try everything' : n ? `${n.name}. ${n.fresh}.` : ''; }
   const boss = p === 'ride' ? v.boss : null; $('bossbar').hidden = !boss || (game.seat === 'inside' && !game.keeper?.peeking); if (boss) $('bossbar').querySelector('u').style.width = Math.max(0, boss.hp / ENEMIES.v.health * 100) + '%';
-  const c = v.scent, from = v.pack || c?.side || 0, alarm = p === 'ride' && from && game.seat !== 'inside' && !(c && !v.pack && v.practice) ? v.pack ? `A pack is coming at the ${from > 0 ? 'front' : 'back'}!` : `Too ${c.of ? 'many' : 'much'} ${LOOT[c.of]}! ${c.size} wolves at the ${from > 0 ? 'front' : 'back'} in ${c.left}s` : ''; $('alarm').hidden = !alarm; if (alarm) { $('alarm').textContent = alarm; $('alarm').style.cssText = from > 0 ? 'right:4%' : 'left:4%'; }
+  const c = v.scent, from = v.pack || c?.side || 0, alarm = p === 'ride' && from && game.seat !== 'inside' && !(c && !v.pack && v.practice) ? v.pack ? v.pack === 2 ? 'Packs at both ends!' : `A pack is coming at the ${from > 0 ? 'front' : 'back'}!` : `Too ${c.of ? 'many' : 'much'} ${LOOT[c.of]}! ${c.size} wolves at the ${from > 0 ? 'front' : 'back'} in ${c.left}s` : ''; $('alarm').hidden = !alarm; if (alarm) { $('alarm').textContent = alarm; $('alarm').style.cssText = from > 0 ? 'right:4%' : 'left:4%'; }
 }
 /* the camp between nights */
 let restKey = '';
@@ -322,7 +322,7 @@ function hear() {
   const v = game.view, me = game.seat;
   for (const e of v.news.splice(0)) {
     if (e.k === 'bump') play('rock'); else if (e.k === 'bite') e.kind === 'b' ? play('bat', 0) : play('bite', e.part ? 150 : -150, e.kind === 'd'); else if (e.k === 'down') { if (e.d === 'b') play('bat', e.x); else if (e.d === 'i') play('hiss'); else play('down', e.x, e.d === 'd'); }
-    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play('bolts'); else if (['fire', 'cleared', 'out', 'steal', 'boss', 'claw', 'chose'].includes(e.k)) play(e.k); else if (e.k === 'pack') play('pack', e.side); else if (e.k === 'scent') play('pack', 0); else if (e.k === 'lostscent') play('ready'); else if (e.k === 'cast') play('cast', e.which); else if (e.k === 'charged') play('solved'); else if (e.k === 'call') play('bat', 0); else if (e.k === 'pour') play('potion'); else if (e.k === 'fork') play('fork'); else if (e.k === 'solved' && me !== 'inside') play('solved'); else if (e.k === 'star') play('ready'); else if (e.k === 'fell') play('fell'); else if (e.k === 'up') play('up'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
+    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play('bolts'); else if (['fire', 'cleared', 'out', 'steal', 'boss', 'claw', 'chose'].includes(e.k)) play(e.k); else if (e.k === 'pack') play('pack', e.side === 2 ? 0 : e.side); else if (e.k === 'scent') play('pack', 0); else if (e.k === 'lostscent') play('ready'); else if (e.k === 'cast') play('cast', e.which); else if (e.k === 'charged') play('solved'); else if (e.k === 'call') play('bat', 0); else if (e.k === 'pour') play('potion'); else if (e.k === 'fork') play('fork'); else if (e.k === 'solved' && me !== 'inside') play('solved'); else if (e.k === 'star') play('ready'); else if (e.k === 'fell') play('fell'); else if (e.k === 'up') play('up'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
     game.keeper?.news(e);
   }
   for (const [x, sharp] of v.heard.splice(0)) play('shoot', x, sharp);

@@ -11,7 +11,7 @@ export function startSound() {          // must be called from a tap or a click
     ac = new A(); master = ac.createGain(); master.gain.value = on ? .8 : 0;
     const squash = ac.createDynamicsCompressor(); master.connect(squash); squash.connect(ac.destination);
     muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master); out = muffle;
-    wheelGain = loop(130, 1.2, muffle); rainGain = loop(2600, .3, muffle);
+    wheelGain = loop(130, 1.2, muffle); rainGain = loop(900, .4, muffle);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
@@ -83,6 +83,6 @@ export function steady(view, muffled) {
   if (!ac) return; const t = ac.currentTime, low = Math.min(...view.hp), heat = Math.max(0, ...(view.fires || [])), riding = view.phase === 'ride';
   muffle.frequency.setTargetAtTime(muffled ? 750 : 20000, t, .08);
   wheelGain.gain.setTargetAtTime(view.moving ? .28 : 0, t, .3);
-  crackle(riding && heat ? .4 + heat / 10 * .6 : view.phase === 'camp' || view.phase === 'rest' ? .16 : 0, t); rainGain.gain.setTargetAtTime(riding && view.night === 5 && !view.practice ? .07 : 0, t, .5);
+  crackle(riding && heat ? .4 + heat / 10 * .6 : view.phase === 'camp' || view.phase === 'rest' ? .16 : 0, t); rainGain.gain.setTargetAtTime(riding && view.night === 5 && !view.practice ? .014 : 0, t, .5);
   if (riding && low < 22 && t > bellAt) { bellAt = t + 1.5; play('bell'); }
 }

@@ -4,14 +4,14 @@ A co-op game for three. Two players fire crossbows from the roof of a war wagon,
 
 The last spark of the great forge has to reach the mountain, and the only road runs through the Hollowwood. Survive seven nights.
 
-Each of the seven nights adds something: wolves, bats, forks in the road, fires, armoured wolves and new bolts, spells, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
+Each of the seven nights adds something: wolves, bats, forks in the road, fires, armored wolves and new bolts, spells, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
 
 ## How to play
 
 1. Everyone opens the game's link.
 2. One player presses **Host a game** and reads out the five-character code.
 3. The other two type the code, pick **Back crossbow** or **Inside the wagon**, and press **Join**.
-4. When everyone is at the camp, the host presses **Set off**.
+4. When everyone is at the camp, the host presses **Ride out**.
 
 **Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook also clears rocks off the road before they hit the wagon. Press 1 to 4, or click the panel, to change bolts.
 
@@ -21,7 +21,7 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
 - **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 6, the same puzzles charge spells. Each spell holds one charge until it is cast.
 
-**Practise inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
+**Practice inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
 
 If any part of the wagon reaches zero, the run is over. The host can start at a later night from the camp, to try things out.
 
@@ -38,6 +38,7 @@ If any part of the wagon reaches zero, the run is over. The host can start at a 
 - `bench-dwarves.js`, `bench-potions.js`, `bench-runes.js`: the three workbenches
 - `looks.js`: drawings
 - `story.js`: the camp and the opening story
+- `ending.js`: the victory ending
 - `sounds.js`: every sound
 - `vendor/mqtt.js`: [MQTT.js](https://github.com/mqttjs/MQTT.js), used under its MIT license
 

@@ -35,7 +35,7 @@ export class World {
   fresh() {
     this.paused = false;     this.night = 1; this.practice = this.solo = false; this.arts = { front: [], back: [], inside: [] }; this.hp = [1, 1, 1].map(() => WAGON.health); this.stash = [1, 1, 0]; this.over = null; this.storyT = 0;
     this.ammo = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.credit = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.make = 1; this.forge = 0; this.forging = 1; this.crew = { front: SHOOTER.health, back: SHOOTER.health }; this.down = { front: 0, back: 0 };
-    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.dusk();
+    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.tally = {}; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.dusk();
   }
   /* everything that starts again each night */
   dusk() {
@@ -43,7 +43,7 @@ export class World {
     this.haste = this.frost = this.ward = this.swift = 0; this.fork = null; this.road = this.roadT = 0; this.lootAt = 1; this.fireAt = 14; for (const s of BOWS) { this.crew[s] = Math.max(this.crew[s], SHOOTER.health * .7); this.down[s] = 0; }
   }
   save() { const { events, last, lastHit, here, ...rest } = this; return rest; }
-  event(e) { this.events.push({ ...e, id: this.nextId++, at: this.time }); }
+  event(e) { this.tally[e.k] = (this.tally[e.k] || 0) + 1; if (e.who) this.tally[e.k + e.who] = (this.tally[e.k + e.who] || 0) + 1; this.events.push({ ...e, id: this.nextId++, at: this.time }); }
   has(seat, id) { let n = 0; for (const a of this.arts[seat]) if (a === id) n++; return n; }
   open(what) { return this.practice || this.night >= UNLOCK[what]; }
   get most() { return WAGON.health + 15 * this.has('inside', 'bands'); }
@@ -56,6 +56,7 @@ export class World {
     if (this.night > 1) { for (let n = 1; n < this.night; n++) { for (const s of ALL) this.gain(s, pick(this.offer(s))); } this.stash = [3, 3, 1]; this.train(60 * (this.night - 1)); this.hp = this.hp.map(() => this.most); }
     this.phase = 'story'; if (this.night > 1) this.ride();
   }
+  seeEnding() { if (this.phase === 'camp') { this.fresh(); this.win(); } }
   skipStory() { if (this.phase === 'story') this.ride(); }
   again() { if (this.phase === 'over') { this.fresh(); this.ride(); } }
   startPractice(solo) { this.fresh(); this.practice = true; this.solo = !!solo; this.stash = [2, 2, 1]; this.rockAt = 5; this.phase = 'ride'; this.event({ k: 'night' }); }
@@ -92,10 +93,10 @@ export class World {
     if (e) { const t = type > 0 && type < 4 && this.credit[seat][type] > 0 ? type : 0; if (t) this.credit[seat][t]--; if (t === 2 || (t === 0 && this.has(seat, 'cold'))) e.chill = BOW.chill; if (!ENEMIES[e.k].fly && e.st === 'run') e.x += Math.sign(e.x) * 6; this.strike(e, boltDamage(e.k, t, this.has(seat, 'head')), seat); return; }
     const k = this.rocks.find(r => r.id === id); if (k) { this.rocks = this.rocks.filter(r => r !== k); this.cleared++; this.event({ k: 'cleared', x: r1(k.x), who: seat }); return; }
     const l = this.loot.find(l => l.id === id);
-    if (l) { this.loot = this.loot.filter(o => o !== l); this.stash[l.k]++; if (type > 0 && type < 4 && this.credit[seat][type] >= 5) { this.credit[seat][type] -= 5; this.ammo[seat][type]++; } const tar = this.has(seat, 'tar'), end = seat === 'front' ? 2 : 0; if (tar) this.hp[end] = Math.min(this.most, this.hp[end] + 2 * tar); this.event({ k: 'grab', x: r1(l.x), y: l.y, l: l.k }); }
+    if (l) { this.loot = this.loot.filter(o => o !== l); this.stash[l.k]++; if (type > 0 && type < 4 && this.credit[seat][type] >= 5) { this.credit[seat][type] -= 5; this.ammo[seat][type]++; } const tar = this.has(seat, 'tar'), end = seat === 'front' ? 2 : 0; if (tar) this.hp[end] = Math.min(this.most, this.hp[end] + 2 * tar); this.event({ k: 'grab', x: r1(l.x), y: l.y, l: l.k, who: seat }); }
   }
   strike(e, n, seat) {
-    e.hp -= n; if (e.hp > 0) return; this.kills++; this.event({ k: 'down', x: r1(e.x), y: r1(e.y), d: e.k }); if (e.k === 'v') { this.win(); return; } if (e.got != null) this.drop(e.x, e.got);
+    e.hp -= n; if (e.hp > 0) return; this.kills++; this.event({ k: 'down', x: r1(e.x), y: r1(e.y), d: e.k, who: seat }); if (e.k === 'v') { this.win(); return; } if (e.got != null) this.drop(e.x, e.got);
     const K = ENEMIES[e.k], more = 1 + .5 * (seat ? this.has(seat, 'luck') : 0); for (let n = (K.count || 1) + (this.road === 2 && !K.fly ? FORK.roughLoot : 0); n > 0; n--) if (Math.random() < K.drops * more) this.drop(e.x + (n - 1) * 26 * (Math.sign(e.x) || 1));
   }
   drop(x, k) { if (k == null) { const q = Math.random(); k = q < DROPS.silver ? 0 : q < DROPS.silver + DROPS.herbs ? 1 : 2; } this.loot.push({ id: this.nextId++, k, x: (Math.sign(x) || 1) * clamp(Math.abs(x), 170, 330), y: 34, t: DROPS.stays }); }
@@ -143,7 +144,7 @@ export class World {
   /* did that bite start a fire? */
   spark(part, e) { if (this.ward > 0 || this.fires[part] > 0) return; if (Math.random() < (e.lit ? SPARKS.flaming : SPARKS[e.k] || 0) * (this.hp[part] < this.most / 2 ? SPARKS.damaged : 1)) { this.ignite(part); e.lit = false; } }
   ignite(part) { this.fires[part] = Math.max(this.fires[part], FIRE.starts); this.event({ k: 'fire', part }); }
-  win() { this.phase = 'over'; this.over = { won: true, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round) }; }
+  win() { this.phase = 'over'; const t = this.tally, keep = {}; for (const k of ['downfront', 'downback', 'grabfront', 'grabback', 'fix', 'pour', 'cast', 'charged', 'solved']) keep[k] = t[k] || 0; this.over = { won: true, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round), tally: keep }; }
 
   step(dt) {
     if (this.paused) return; this.time += dt; this.events = this.events.filter(e => this.time - e.at < 1.5); if (this.phase === 'ride' || this.phase === 'story') this.dist += WAGON.speed * dt;
@@ -256,7 +257,7 @@ export class World {
 }
 
 export function endText(o) {
-  if (o.won) return { title: 'The spark is home', text: 'The vampire lord falls at his own gate. The curse breaks, and the hearths burn again.' };
-  const why = { rocks: 'broke on the rocks', fire: 'burned down', w: 'was torn apart by wolves', d: 'was smashed by a dire wolf', a: 'was broken by armoured wolves', b: 'was picked apart by bats', v: 'was destroyed by the vampire lord' }[o.why] || 'gave way';
+  if (o.won) return { title: 'Thank you for playing', text: 'The spark is home, and the mountain is warm again. The wagon is ready whenever you are.' };
+  const why = { rocks: 'broke on the rocks', fire: 'burned down', w: 'was torn apart by wolves', d: 'was smashed by a dire wolf', a: 'was broken by armored wolves', b: 'was picked apart by bats', v: 'was destroyed by the vampire lord' }[o.why] || 'gave way';
   return { title: 'The spark went out', text: `The ${['back', 'middle', 'front'][o.part] || 'wagon'} ${why} on night ${num(o.night, 1)}${o.left > 0 && o.night < UNLOCK.boss ? `, with ${o.left} seconds left` : ''}.` };
 }

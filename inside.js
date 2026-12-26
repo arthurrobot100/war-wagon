@@ -28,10 +28,10 @@ export function insideScreen(root, input) {
     get peeking() { return peeking; }, benches,
     news(e) {
       const who = e.who === 'front' ? 'front' : 'back';
-      if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a knock`);
+      if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a hit`);
       if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
       if (e.k === 'made') say(`${['', 'Sharp', 'Frost', 'Fire'][e.what]} bolts sent up to the roof`); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
-      if (e.k === 'pour') say(['Every part is mended a little', 'The crossbows are firing faster', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
+      if (e.k === 'pour') say(['Every part is patched up a little', 'The crossbows are firing faster', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
       if (e.k === 'fork') { say('A fork is coming! Tap Runes to find the safe road'); noteT = 9; } if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road'); if (e.k === 'fire') say(`Fire at the ${PARTS[e.part].toLowerCase()}! Tap it out`); if (e.k === 'steal') say(`A bat stole ${['silver', 'herbs', 'a moonstone'][e.l]}! Shoot it to get it back`);
       if (e.k === 'lostscent') say(`They lost the scent of your ${LOOT[e.of]}`); if (e.k === 'found') { say(view?.practice ? `In a real run, ${e.n} wolves would be here now` : `${e.n} wolves followed your ${LOOT[e.of]} to the ${e.side > 0 ? 'front' : 'back'}!`); noteT = 6; }
       if (e.k === 'pack') say(`A pack is coming at the ${e.side > 0 ? 'front' : 'back'}!`); if (e.k === 'fell') say(`The ${who} shooter is down!`); if (e.k === 'up') say(`The ${who} shooter is back up`); if (e.k === 'boss') say('The vampire lord is here');

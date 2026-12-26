@@ -57,6 +57,7 @@ const S = {
   howl: () => { tone(300, 560, .7, .13, 'triangle', -.5); tone(560, 330, 1.2, .12, 'triangle', -.5, out, .65); tone(260, 480, .8, .08, 'triangle', .6, out, .9); tone(480, 290, 1.1, .07, 'triangle', .6, out, 1.6); },
   bell: () => { tone(740, 730, .5, .2, 'triangle', 0, master); tone(1480, 1470, .3, .07, 'sine', 0, master); },
   won: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .6, .18, 'triangle', 0, master, i * .16)),
+  forge: () => { burst(420, 2.4, .5, 0, master); [131, 196, 262, 392, 523].forEach((f, i) => tone(f, f * 1.01, 1.6, .15, 'triangle', 0, master, 2.6 + i * .12)); },
   lost: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * .97, .7, .2, 'triangle', 0, master, i * .28)); burst(300, 1, .5, 0, master); },
   page: () => tone(520, 780, .18, .08, 'sine', 0, master),
 };

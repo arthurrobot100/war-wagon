@@ -17,7 +17,10 @@ export function puzzle() { for (;;) { const g = Array.from({ length: N }, () => 
 
 export function runesBench(root, input) {
   const cv = root.querySelector('canvas'), start = root.querySelector('#light'), why = root.querySelector('#runewhy'), modes = [...root.querySelectorAll('[data-mode]')], play1 = root.querySelector('#runeplay'), wait = root.querySelector('#runewait'), side = root.querySelector('#runeside'), spells = [...root.querySelectorAll('[data-spell]')], book = root.querySelector('#spellbook');
-  let p = puzzle(), marks = Array.from({ length: N }, () => Array(N).fill(0)), key = '', mode = 1, view = null, geo = null, brush = null, done = '';
+  let p = puzzle(), marks = [], key = '', kept = new Map(), mode = 1, view = null, geo = null, brush = null, done = '';
+  const how = root.querySelector('#how'), hint = root.querySelector('#runehint'); root.querySelector('#howb').onclick = () => { how.hidden = false; }; root.querySelector('#howok').onclick = () => { how.hidden = true; };
+  hint.onclick = () => { for (const wrongFirst of [true, false]) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const want = p.answer[r][c], m = marks[r][c]; if (wrongFirst ? (m === 1 && !want) || (m === 2 && want) : want && m !== 1) { marks[r][c] = want ? 1 : 2; shown = [r, c, performance.now()]; play('mark'); check(); return; } } };
+  let shown = null;
   modes.forEach(b => b.onclick = () => { mode = +b.dataset.mode; modes.forEach(o => o.setAttribute('aria-pressed', o === b)); });
   start.onclick = () => { if (view?.fork && view.stash[2] > 0) { input.light = view.fork.id; play('grab', 2); } else play('no'); };
   spells.forEach((b, i) => { b.innerHTML = `<b>${SPELLS.names[i]}</b><small>${SPELLS.about[i]}</small>`; b.onclick = () => { if (view && !view.charm && view.stash[2] > 0) { input.charm = [nextCount(), i]; play('grab', 2); } else play('no'); }; });
@@ -25,21 +28,21 @@ export function runesBench(root, input) {
   const paint = e => { const q = cell(e); if (!q || brush == null || done === key) return; if (marks[q[0]][q[1]] !== brush) { marks[q[0]][q[1]] = brush; play('mark'); check(); } };
   cv.onpointerdown = e => { const q = cell(e); if (!q) return; try { cv.setPointerCapture(e.pointerId); } catch {} brush = marks[q[0]][q[1]] === mode ? 0 : mode; paint(e); }; cv.onpointermove = e => { if (brush != null) paint(e); }; cv.onpointerup = cv.onpointercancel = () => { brush = null; };
   const on = a => a.map(v => v === 1 ? 1 : 0), rowOk = i => String(clue(on(marks[i]))) === String(p.rows[i]), colOk = i => String(clue(on(col(marks, i)))) === String(p.cols[i]);
-  function check() { if (!key || ![0, 1, 2, 3, 4].every(i => rowOk(i) && colOk(i))) return; done = key; if (key[0] === 'c') input.cast = +key.slice(1); else { input.solved = +key.slice(1); play('solved'); } }
+  function check() { if (!key || done === key || ![0, 1, 2, 3, 4].every(i => rowOk(i) && colOk(i))) return; done = key; if (key[0] === 'c') input.cast = +key.slice(1); else { input.solved = +key.slice(1); play('solved'); } }
   return {
     get answer() { return p.answer; },
     draw(v) {
-      view = v; const f = v.fork, now = v.charm ? 'c' + v.charm.id : f?.lit ? 'f' + f.id : ''; if (now && now !== key) { key = now; p = puzzle(); marks = marks.map(r => r.map(() => 0)); done = now[0] === 'f' && f.solved ? now : ''; } if (!now) key = '';
-      play1.hidden = !now; wait.hidden = !!now; start.hidden = !f || f.lit; book.hidden = !v.open('spells'); const rich = v.stash[2] > 0; start.classList.toggle('ready', rich); spells.forEach(b => b.classList.toggle('ready', rich));
+      view = v; const f = v.fork, now = v.charm ? 'c' + v.charm.id : f?.lit ? 'f' + f.id : ''; if (now && now !== key) { key = now; if (!kept.has(now)) kept.set(now, { p: puzzle(), marks: Array.from({ length: N }, () => Array(N).fill(0)) }); ({ p, marks } = kept.get(now)); done = now[0] === 'f' && f.solved ? now : ''; }   // every unfinished puzzle is kept just as it was left
+      play1.hidden = !now; wait.hidden = !!now; hint.hidden = !v.practice; if (!now) how.hidden = true; start.hidden = !f || f.lit; book.hidden = !v.open('spells'); const rich = v.stash[2] > 0; start.classList.toggle('ready', rich); spells.forEach(b => b.classList.toggle('ready', rich));
       const text = f && !f.lit ? rich ? `A fork in ${Math.max(0, Math.ceil(f.left))} seconds. Spend a moonstone and solve the runes for the safe road` : 'A fork is coming, but you need a moonstone' : v.way === 1 ? 'You are on the safe road: fewer enemies' : v.way === 2 ? 'You are on the rough road: more enemies, more loot' : v.open('spells') ? 'Spend a moonstone, then solve the runes to cast a spell' : v.open('forks') ? 'The runes are asleep. They wake when a fork is near' : 'The runes are asleep until night 3'; if (why.textContent !== text) why.textContent = text;
       if (!now) return; const st = v.charm ? `${SPELLS.names[v.charm.which]}: solve to cast it` : done === key ? 'Solved! The safe road is yours' : `Fork in ${Math.max(0, Math.ceil(f.left))} seconds`; if (side.textContent !== st) side.textContent = st;
       const [g, w, h] = fit(cv); if (!w || !h) return; const s = Math.min(w / (N + 1.9), h / (N + 1.5)), ox = (w - s * (N + 1.9)) / 2 + s * 1.8, oy = (h - s * (N + 1.5)) / 2 + s * 1.4; geo = { s, x: ox, y: oy }; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${s * .4}px system-ui, sans-serif`;
       for (let i = 0; i < N; i++) {
-        g.fillStyle = colOk(i) ? '#8a7d99' : '#f8efdc'; p.cols[i].forEach((n, k, a) => g.fillText(n, ox + (i + .5) * s, oy - s * (.32 + (a.length - 1 - k) * .42))); g.fillStyle = rowOk(i) ? '#8a7d99' : '#f8efdc'; p.rows[i].forEach((n, k, a) => g.fillText(n, ox - s * (.35 + (a.length - 1 - k) * .48), oy + (i + .53) * s));
-        for (let c = 0; c < N; c++) { const x = ox + c * s, y = oy + i * s, m = marks[i][c]; box(g, INK, x + 1, y + 1, s - 2, s - 2, s * .12); box(g, m === 1 ? done === key ? '#8df0a0' : '#ffd77a' : '#d8d2e0', x + 3, y + 3, s - 6, s - 6, s * .1); if (m === 2) { line(g, '#6d5f7d', s * .07, x + s * .32, y + s * .32, x + s * .68, y + s * .68); line(g, '#6d5f7d', s * .07, x + s * .68, y + s * .32, x + s * .32, y + s * .68); } }
+        g.fillStyle = colOk(i) ? '#7be08a' : '#f8efdc'; p.cols[i].forEach((n, k, a) => g.fillText(n, ox + (i + .5) * s, oy - s * (.32 + (a.length - 1 - k) * .42))); g.fillStyle = rowOk(i) ? '#7be08a' : '#f8efdc'; p.rows[i].forEach((n, k, a) => g.fillText(n, ox - s * (.35 + (a.length - 1 - k) * .48), oy + (i + .53) * s));
+        for (let c = 0; c < N; c++) { const x = ox + c * s, y = oy + i * s, m = marks[i][c]; box(g, INK, x + 1, y + 1, s - 2, s - 2, s * .12); box(g, m === 1 ? done === key ? '#8df0a0' : '#ffd77a' : '#d8d2e0', x + 3, y + 3, s - 6, s - 6, s * .1); if (shown && shown[0] === i && shown[1] === c && performance.now() - shown[2] < 1500) { g.strokeStyle = '#7be08a'; g.lineWidth = 4; g.strokeRect(x + 4, y + 4, s - 8, s - 8); } if (m === 2) { line(g, '#6d5f7d', s * .07, x + s * .32, y + s * .32, x + s * .68, y + s * .68); line(g, '#6d5f7d', s * .07, x + s * .68, y + s * .32, x + s * .32, y + s * .68); } }
       }
     },
-    get hint() { return 'Numbers show how many squares in a row to fill, in order'; },
+    get hint() { return 'Each number is a run of filled squares, in order, with a gap between runs'; },
     status: v => v.fork && !v.fork.solved ? Math.max(0, Math.ceil(v.fork.left)) : null,
   };
 }

@@ -35,12 +35,12 @@ export class World {
   fresh() {
     this.paused = false;     this.night = 1; this.practice = this.solo = false; this.arts = { front: [], back: [], inside: [] }; this.hp = [1, 1, 1].map(() => WAGON.health); this.stash = [1, 1, 0]; this.over = null; this.storyT = 0;
     this.ammo = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.credit = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.make = 1; this.forge = 0; this.forging = 1; this.crew = { front: SHOOTER.health, back: SHOOTER.health }; this.down = { front: 0, back: 0 };
-    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = 0; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.forks = 0; this.dusk();
+    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = 0; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.charm = null; this.halfDone = 0; this.dusk();
   }
   /* everything that starts again each night */
   dusk() {
     this.t = 0; this.foes = []; this.loot = []; this.fires = [0, 0, 0]; this.spawnAt = NIGHTS.rest; this.rockAt = ROCKS.firstAfter; this.tapRoom = REPAIR.tapsPerSecond; this.packs = 0; this.pack = null; this.boss = false;
-    this.haste = this.frost = this.ward = this.swift = 0; this.fork = null; this.road = this.roadT = 0; this.charm = null; this.lootAt = 1; this.fireAt = 14; for (const s of BOWS) { this.crew[s] = Math.max(this.crew[s], SHOOTER.health * .7); this.down[s] = 0; }
+    this.haste = this.frost = this.ward = this.swift = 0; this.fork = null; this.road = this.roadT = 0; this.lootAt = 1; this.fireAt = 14; for (const s of BOWS) { this.crew[s] = Math.max(this.crew[s], SHOOTER.health * .7); this.down[s] = 0; }
   }
   save() { const { events, last, lastHit, here, ...rest } = this; return rest; }
   event(e) { this.events.push({ ...e, id: this.nextId++, at: this.time }); }
@@ -78,8 +78,8 @@ export class World {
       i.taps.forEach((n, part) => { for (let k = more(n, was.taps[part], 6); k > 0; k--) this.tap(part); });
       for (const [n, id, at, slot] of i.moves) { if (n <= (this.lastHit.inside || 0)) continue; this.lastHit.inside = n; this.move(id, at, slot); }
       i.brew.forEach((n, what) => { if (n > was.brew[what]) this.pour(what); }); this.make = this.open('ammo') ? i.make : 1;
-      if (this.fork && i.light === this.fork.id && !this.fork.lit && this.stash[2] > 0) { this.stash[2]--; this.fork.lit = true; }
-      if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.event({ k: 'solved' }); }
+      if (this.fork && i.light === this.fork.id && !this.fork.lit && this.stash[2] > 0) { this.stash[2]--; this.fork.lit = true; this.halfDone = this.fork.id; }
+      if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.halfDone = 0; this.event({ k: 'solved' }); }
       if (this.open('spells') && i.charm[0] > was.charm[0] && !this.charm && this.stash[2] > 0) { this.stash[2]--; this.charm = { id: i.charm[0], which: clamp(i.charm[1] | 0, 0, 2) }; }
       if (this.charm && i.cast === this.charm.id) this.cast(this.charm.which);
     }
@@ -183,7 +183,7 @@ export class World {
   }
   roads(dt) {
     const at = this.practice ? PRACTICE : FORK; if (this.roadT > 0 && (this.roadT -= dt) <= 0) this.road = this.roadT = 0; if (!this.open('forks') || this.night === UNLOCK.boss) return;
-    if (!this.fork && this.t >= at.warnAt && this.t < at.choiceAt) { this.fork = { id: ++this.forks, lit: false, solved: false }; this.event({ k: 'fork' }); }
+    if (!this.fork && this.t >= at.warnAt && this.t < at.choiceAt) { this.fork = { id: this.halfDone || this.nextId++, lit: !!this.halfDone, solved: false }; this.event({ k: 'fork' }); }   // an unfinished puzzle waits for the next fork, already paid for
     if (this.fork && this.t >= at.choiceAt) { this.road = this.fork.solved ? 1 : 2; this.roadT = this.practice ? 15 : FORK.lasts; this.fork = null; this.event({ k: 'road', safe: this.road === 1 ? 1 : 0 }); }
   }
   practiceStep(dt) {
@@ -196,7 +196,7 @@ export class World {
 
   /* the camp between nights: one artifact and one job each */
   offer(seat) { const can = forSeat(seat).filter(k => this.has(seat, k) < ARTIFACTS[k].most && !(ARTIFACTS[k].silver > this.stash[0]) && !((k === 'recruit' || k === 'master') && this.dwarves.length >= 10)), out = []; while (out.length < 3 && can.length) out.push(can.splice(Math.random() * can.length | 0, 1)[0]); return out; }
-  rest() { this.phase = 'rest'; this.foes = []; this.loot = []; this.fires = [0, 0, 0]; this.fork = this.charm = null; this.hp = this.hp.map(h => Math.min(this.most, h + REST.mends)); this.restT = REST.seconds; this.offers = {}; this.chosen = {}; this.jobs = {}; for (const s of ALL) this.offers[s] = this.offer(s); this.event({ k: 'rest' }); }
+  rest() { this.phase = 'rest'; this.foes = []; this.loot = []; this.fires = [0, 0, 0]; this.fork = null; this.hp = this.hp.map(h => Math.min(this.most, h + REST.mends)); this.restT = REST.seconds; this.offers = {}; this.chosen = {}; this.jobs = {}; for (const s of ALL) this.offers[s] = this.offer(s); this.event({ k: 'rest' }); }
   gain(seat, id) {
     if (!ARTIFACTS[id]) return; this.arts[seat].push(id); if (ARTIFACTS[id].silver) this.stash[0] = Math.max(0, this.stash[0] - ARTIFACTS[id].silver);
     if (id === 'recruit') this.join(3, [1, 1, 1], 2); if (id === 'master') { const t = Math.random() * 3 | 0; this.join(t, [0, 1, 2].map(k => k === t ? 3 : 1), t); } if (id === 'bands') this.hp = this.hp.map(h => h + 15);

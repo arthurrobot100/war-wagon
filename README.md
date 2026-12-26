@@ -4,7 +4,7 @@ A co-op game for three. Two players fire crossbows from the roof of a war wagon,
 
 The last spark of the great forge has to reach the mountain, and the only road runs through the Hollowwood. Survive seven nights.
 
-Each of the seven nights adds something: wolves, bats, forks in the road, fires, armored wolves and new bolts, spells, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
+Each of the seven nights adds something: wolves and wisps, bone archers and spells, forks in the road, swarms and thieves, armored wolves, packs at both ends, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
 
 ## How to play
 
@@ -13,13 +13,13 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 3. The others type the code, pick a different place and press **Join**. The host can put a bot in any empty place.
 4. When everyone is at the camp, the host presses **Ride out**.
 
-**Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook also clears rocks off the road before they hit the wagon. Press 1 to 4, or click the panel, to change bolts.
+**Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook also clears rocks off the road before they hit the wagon. Press 1 to 4, or click the panel, to change bolts. Basic bolts never run out, but firing them without a break tires your dwarf and weakens them. Bolts from the forge always hit at full strength.
 
 **Inside:** tap a damaged part of the wagon to repair it, or a burning one to put it out. **Peek** looks outside. Carrying too much of anything draws wolves: spend it before the countdown ends and they lose the scent. There are three workbenches, one open at a time:
 
-- **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
+- **Dwarves:** each station charges an ability, and more dwarves charge it faster. Tap a full one to use it: the forge sends up bolts for silver, the healer heals and rests the shooters, and repairs fix and brace the weakest part. Dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
-- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. Each spell holds one charge until it is cast.
+- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. You can hold two of the three spells at once.
 
 **Play on your own, with bots** fills the other two places with bots.
 

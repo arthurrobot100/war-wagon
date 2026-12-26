@@ -9,7 +9,7 @@ import { potionsBench } from './bench-potions.js';
 import { runesBench } from './bench-runes.js';
 
 export function insideScreen(root, input) {
-  let peeking = false, open = 0, noteT = 0, view = null, tapped = [];
+  let peeking = false, open = 0, noteT = 0, view = null, tapped = [], warned = [false, false];
   const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], parts = $$('[data-part]'), peek = $('#peek'), cv = $('#room'), note = $('#note'), sayRow = $('#say'), road = $('#road i'), tabs = $$('[data-bench]'), rooms = $$('.bench');
   const benches = [dwarvesBench(rooms[0], input), potionsBench(rooms[1], input), runesBench(rooms[2], input)];
   const say = t => { note.textContent = t; noteT = 3.5; };
@@ -30,7 +30,7 @@ export function insideScreen(root, input) {
       const who = e.who === 'front' ? 'front' : 'back';
       if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a hit`);
       if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
-      if (e.k === 'made') say(`${['', 'Sharp', 'Frost', 'Fire'][e.what]} bolts sent up to the roof`); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
+      if (e.k === 'made') say(`${['', 'Sharp', 'Frost', 'Fire'][e.what]} bolts sent up to the roof`); if (e.k === 'healed') say('Both shooters are patched up and rested'); if (e.k === 'braced') say(`The ${PARTS[e.part].toLowerCase()} is fixed and braced`); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
       if (e.k === 'pour') say(['Every part is patched up a little', 'The crossbows are firing faster', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
       if (e.k === 'fork') { say('A fork is coming! Tap Runes to find the safe road'); noteT = 9; } if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road'); if (e.k === 'fire') say(`Fire at the ${PARTS[e.part].toLowerCase()}! Tap it out`); if (e.k === 'steal') say(`A bat stole ${['silver', 'herbs', 'a moonstone'][e.l]}! Shoot it to get it back`);
       if (e.k === 'lostscent') say(`They lost the scent of your ${LOOT[e.of]}`); if (e.k === 'found') { say(view?.practice ? `In a real run, ${e.n} wolves would be here now` : `${e.n} wolves followed your ${LOOT[e.of]} to the ${e.side > 0 ? 'front' : 'back'}!`); noteT = 6; }
@@ -39,17 +39,18 @@ export function insideScreen(root, input) {
     draw(v, dt) {
       view = v;
       parts.forEach((b, i) => {
-        const hp = Math.ceil(v.hp[i] / v.most * 100), n = v.count(i - 1), fire = v.fires[i] > 0, key = [hp, n, fire].join('/'), what = i === 1 ? n === 1 ? ' bat' : ' bats' : n === 1 ? ' wolf' : ' wolves';
-        if (b.dataset.key === key) return; b.dataset.key = key; b.style.background = partColour(hp); b.classList.toggle('low', hp < 30); b.classList.toggle('fire', fire);
-        b.querySelector('small').textContent = fire ? `On fire! ${hp}%` : hp >= 100 ? 'Good' : hp + '%'; b.querySelector('u').style.width = hp + '%'; const badge = b.querySelector('em'); badge.hidden = !n; badge.textContent = n + what;
+        const hp = Math.ceil(v.hp[i] / v.most * 100), n = v.count(i - 1), fire = v.fires[i] > 0, safe = Math.ceil(v.braced[i]), key = [hp, n, fire, safe].join('/'), what = i === 1 ? n === 1 ? ' bat' : ' bats' : n === 1 ? ' wolf' : ' wolves';
+        if (b.dataset.key === key) return; b.dataset.key = key; b.style.background = partColour(hp); b.classList.toggle('low', hp < 30); b.classList.toggle('fire', fire); b.classList.toggle('braced', safe > 0);
+        b.querySelector('small').textContent = safe > 0 ? `Braced ${safe}s: ${hp}%` : fire ? `On fire! ${hp}%` : hp >= 100 ? 'Good' : hp + '%'; b.querySelector('u').style.width = hp + '%'; const badge = b.querySelector('em'); badge.hidden = !n; badge.textContent = n + what;
         b.setAttribute('aria-label', `${PARTS[i]}: ${hp} percent${fire ? ', on fire' : ''}${n ? `, ${n}${what}` : ''}. Tap to ${fire ? 'put it out' : 'repair'}`);
       });
-      [['#mfront', 'front', 0], ['#mback', 'back', 1]].forEach(([q, k, i]) => { const m = $(q), t = v.down[i] > 0 ? 'Down!' : Math.round(v.crew[i]) + '%'; m.classList.toggle('off', !v.seats[k]?.on); m.classList.toggle('down', v.down[i] > 0 || v.crew[i] < 35); text(m, t); });
+      [['#mfront', 'front', 0], ['#mback', 'back', 1]].forEach(([q, k, i]) => { const m = $(q), t = v.down[i] > 0 ? 'Down!' : `${Math.round(v.crew[i])}%${v.energies[i] < .3 ? ' tired' : ''}`; m.classList.toggle('off', !v.seats[k]?.on); m.classList.toggle('down', v.down[i] > 0 || v.crew[i] < 35); text(m, t); });
+      v.crew.forEach((c, i) => { if (c < 45 && !(v.down[i] > 0) && !warned[i] && v.seats[i ? 'back' : 'front']?.on) { warned[i] = true; say(`The ${i ? 'back' : 'front'} shooter is badly hurt! The healer can help`); noteT = 5; } if (c > 65) warned[i] = false; });
       road.style.width = (v.road * 100).toFixed(1) + '%';
-      benches[0].status(v).forEach((n, i) => text(tabs[0].querySelectorAll('b')[i], n)); tabs[1].querySelector('.mini i').style.width = benches[1].status() * 100 + '%'; tabs[1].classList.toggle('alert', benches[1].status() >= 1 && v.stash[1] >= 2);
+      const jobs = benches[0].status(v); jobs.forEach((j, i) => { const b = tabs[0].querySelectorAll('.gauge i')[i], w = Math.round(j.n * 100) + '%'; if (b.style.height !== w) b.style.height = w; b.parentNode.classList.toggle('ready', j.ready); }); tabs[0].classList.toggle('alert', jobs.some(j => j.ready)); tabs[1].querySelector('.mini i').style.width = benches[1].status() * 100 + '%'; tabs[1].classList.toggle('alert', benches[1].status() >= 1 && v.stash[1] >= 2);
       const f = benches[2].status(v); text(tabs[2].querySelector('small'), f != null ? `Fork in ${f}s` : v.charges.some(Boolean) ? 'Spell ready' : v.runes.some(Boolean) ? 'Half done' : v.fork?.solved ? 'Solved' : v.open('spells') ? 'Spells' : 'Asleep'); tabs[2].classList.toggle('urgent', f != null); tabs[2].classList.toggle('alert', f == null && v.charges.some(Boolean)); tabs[2].classList.toggle('last', f != null && f <= 15);
       const limits = v.practice || v.night >= SCENT.night; $$('[data-have]').forEach((e, i) => { text(e, limits ? `${v.stash[i]}/${SCENT.limit[i]}` : v.stash[i]); e.parentNode.classList.toggle('full', limits && v.stash[i] >= SCENT.limit[i]); e.parentNode.classList.toggle('scent', v.scent?.of === i); });
-const c = v.scent, how = c && ['add dwarves to the forge', 'brew potions', v.open('spells') || v.fork ? 'use the runes or a new gem board' : 'buy a new gem board'][c.of]; sayRow.classList.toggle('scent', !!c);
+const c = v.scent, how = c && ['send up bolts', 'brew potions', v.open('spells') || v.fork ? 'use the runes or a new gem board' : 'buy a new gem board'][c.of]; sayRow.classList.toggle('scent', !!c);
       const boost = ['Fast crossbows', 'Frost', 'Ward', 'Swift hands'].map((n, i) => v.boosts[i] > 0 ? `${n}: ${Math.ceil(v.boosts[i])}s` : '').filter(Boolean).join(', ');
       if (noteT > 0) noteT -= dt; if (c) text(note, `Wolves smell your ${LOOT[c.of]}! ${c.size} here in ${c.left}s. Get down to ${SCENT.limit[c.of]}: ${how}`); else if (noteT <= 0) text(note, boost || (peeking ? 'Tap Back in when you have seen enough' : benches[open].hint));
       if (peeking) drawRoof(cv, v, 'inside'); else benches[open].draw(v);

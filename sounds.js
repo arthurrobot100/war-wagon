@@ -28,8 +28,11 @@ function burst(freq, len, vol, pan = 0, to = out, wait = 0, q = 1) { const [g, t
 const vary = v => v * (.93 + Math.random() * .14), side = x => x / 260;
 
 const S = {
-  shoot: (x, type) => { tone(vary([300, 420, 520, 240][type] || 300), 90, .13, .22, 'triangle', side(x)); burst([2200, 3800, 5200, 1200][type] || 2200, .07, .14, side(x)); if (type === 3) burst(700, .25, .2, side(x)); },
+  shoot: (x, type, power = 1) => { if (!type && power < .75) { tone(vary(130 + power * 120), 70, .16, .2 * (.5 + power * .5), 'triangle', side(x)); burst(700, .1, .08, side(x)); if (power < .4 && Math.random() < .5) { burst(480, .16, .1, side(x), out, .1); burst(330, .2, .08, side(x), out, .28); } return; } tone(vary([300, 420, 520, 240][type] || 300), 90, .13, .22, 'triangle', side(x)); burst([2200, 3800, 5200, 1200][type] || 2200, .07, .14, side(x)); if (type === 3) burst(700, .25, .2, side(x)); },
   hit: (x, clink) => { if (clink) { tone(2300, 2100, .12, .12, 'square', side(x)); return; } burst(500, .1, .4, side(x)); tone(vary(170), 70, .12, .3, 'square', side(x)); },
+  draw: x => { tone(170, 330, 1.1, .07, 'sawtooth', side(x)); }, loose: x => { tone(vary(520), 180, .16, .16, 'triangle', side(x)); burst(2600, .1, .12, side(x)); },
+  throw: x => { burst(650, .45, .3, side(x)); tone(240, 420, .35, .08, 'sawtooth', side(x)); }, splash: x => { burst(420, .3, .5, side(x)); tone(130, 60, .25, .3, 'sine', side(x)); }, snuff: x => burst(3400, .14, .16, side(x)), spoiled: x => { tone(620, 300, .12, .14, 'square', side(x)); },
+  arrow: mine => { burst(900, .09, mine ? .6 : .25, 0, master); tone(vary(210), 110, .25, mine ? .35 : .12, 'sawtooth', 0, master, .03); }, healed: () => [523, 659, 784].forEach((f, i) => tone(f, f * 1.02, .35, .13, 'sine', 0, master, i * .07)), braced: () => [0, .1, .2].forEach(w => { tone(1150, 980, .2, .18, 'square', 0, master, w); burst(3000, .05, .25, 0, master, w); }), able: () => [784, 1175].forEach((f, i) => tone(f, f, .22, .1, 'triangle', 0, master, i * .1)),
   hook: x => { burst(3200, .12, .16, side(x)); tone(900, 1500, .12, .06, 'sine', side(x)); },
   bat: x => { tone(vary(2500), 3600, .07, .07, 'sawtooth', side(x)); tone(vary(2900), 2000, .09, .06, 'sawtooth', side(x), out, .06); },
   fire: () => { burst(500, .5, .6, 0, master); burst(1300, .35, .35, 0, master, .06); }, hiss: () => burst(4200, .09, .13, 0, master), out: () => { burst(3600, .5, .25, 0, master); tone(700, 300, .2, .06, 'sine', 0, master); },

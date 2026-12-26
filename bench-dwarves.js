@@ -1,5 +1,5 @@
 // The dwarves bench: three stations with four slots each. Tap a dwarf, then tap a slot.
-import { DWARVES, FORGE, REPAIRS, HEALER, SPELLS, BOW } from './rules.js';
+import { DWARVES, FORGE, ABILITY, SPELLS } from './rules.js';
 import { nextCount } from './world.js';
 import { play } from './sounds.js';
 
@@ -14,14 +14,17 @@ const ICONS = [
 // the bar under a skill fills as the dwarf learns; a full skill shows a full bar
 const skills = (d, at) => `<span class="skills">${d.stars.map((n, i) => `<span class="sk${i}${i === at ? ' now' : ''}">${ICONS[i]}<b>${n}</b><i class="${n >= 3 ? 'top' : ''}"><u data-xp="${i}"></u></i></span>`).join('')}</span>`;
 
-const MAKES = [null, ['Sharp', `hits ${BOW.damage[1]} times as hard`, '1 silver'], ['Frost', 'hits twice as hard and slows', '1 silver, 1 herb'], ['Fire', 'hits twice as hard and bursts', '2 silver']];
-const ABOUT = ['Turns silver into better bolts for both crossbows', 'Heals the shooters, so they stay on their feet', 'Puts out fires, then mends the worst part'];
+const MAKES = [null, 'Sharp', 'Frost', 'Fire'], KNOWN = ['', 'hits hardest', 'nearly stops them', 'bursts on a crowd'];
+const ABOUT = [`${FORGE.gives} bolts for each crossbow`, `+${ABILITY.heals} health and full strength for both shooters`, `+${ABILITY.braces} to the weakest part, and nothing hurts it for ${ABILITY.bracedFor}s`];
 
 export function dwarvesBench(root, input) {
   let picked = 0, view = null, key = '';
-  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k][0]}</b><small>uses ${MAKES[k][2]}</small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}</b><span class="about">${ABOUT[at]}</span><span class="now" data-info="${at}"></span></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
-  const slots = [...root.querySelectorAll('.slot')], infos = [...root.querySelectorAll('[data-info]')], making = root.querySelector('.making'), kinds = [...root.querySelectorAll('[data-make]')];
+  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k]}: ${FORGE.costs[k]} silver</b><small>${KNOWN[k]}</small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}</b><span class="about">${ABOUT[at]}</span><button class="use" data-use="${at}"><i></i><b></b></button></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
+  const slots = [...root.querySelectorAll('.slot')], uses = [...root.querySelectorAll('[data-use]')], making = root.querySelector('.making'), kinds = [...root.querySelectorAll('[data-make]')];
   kinds.forEach(b => b.onclick = () => { input.make = +b.dataset.make; play('swap'); });
+  let usedAt = [0, 0, 0];
+  const blocked = at => { if (at) return ''; const m = view.canMake(input.make) ? input.make : 1; return view.stash[0] < FORGE.costs[m] ? `Needs ${FORGE.costs[m]} silver` : Math.min(view.ammo[0][m], view.ammo[1][m]) >= FORGE.most ? `Roof is full of ${MAKES[m]}` : ''; };
+  uses.forEach((b, at) => b.onclick = () => { if (!view || !(view.able[at] >= 1) || blocked(at) || performance.now() - usedAt[at] < 600) { play('no'); return; } usedAt[at] = performance.now(); input.uses[at]++; play('swap'); });
   root.onclick = e => {
     const b = e.target.closest('.slot'); if (!b || !view) return; const at = +b.dataset.at, slot = +b.dataset.slot, here = view.dwarves.find(d => d.at === at && d.slot === slot);
     if (!picked) { if (here) { picked = here.id; play('swap'); } }
@@ -29,7 +32,7 @@ export function dwarvesBench(root, input) {
     else { input.moves.push([nextCount(), picked, at, slot]); if (input.moves.length > 10) input.moves.shift(); const d = view.dwarves.find(d => d.id === picked); if (d) { if (here) { here.at = d.at; here.slot = d.slot; } d.at = at; d.slot = slot; d.busy = DWARVES.walk; } play('step'); picked = 0; }
     key = ''; draw(view);
   };
-  const work = at => view.dwarves.filter(d => d.at === at && d.busy <= 0).reduce((n, d) => n + DWARVES.work[d.stars[at]], 0) * (1 + .15 * view.has('tea')) * (view.swift > 0 ? SPELLS.swiftTimes : 1);
+  const work = at => view.dwarves.filter(d => d.at === at && d.busy <= 0).reduce((n, d) => n + DWARVES.work[d.stars[at]], 0) * (1 + .25 * view.has('tea')) * (view.swift > 0 ? SPELLS.swiftTimes : 1);
   function draw(v) {
     view = v; const k = JSON.stringify([picked, v.dwarves.map(d => [d.id, d.at, d.slot, d.busy > 0, d.stars])]);
     if (k !== key) {
@@ -42,13 +45,14 @@ export function dwarvesBench(root, input) {
       }
     }
     for (const b of slots) { const d = v.dwarves.find(d => d.at === +b.dataset.at && d.slot === +b.dataset.slot); if (d) b.querySelectorAll('[data-xp]').forEach((u, i) => { const w = Math.round(d.xp[i] * 100) + '%'; if (u.style.width !== w) u.style.width = w; }); }
-    making.hidden = !v.open('ammo'); root.classList.toggle('four', !making.hidden); kinds.forEach(b => b.setAttribute('aria-pressed', +b.dataset.make === input.make));
-    const f = work(0), cost = FORGE.costs[v.open('ammo') ? input.make : 1], short = cost.findIndex((n, k) => v.stash[k] < n);
-    const t = [!f ? 'No one here' : v.forge > 0 ? `${MAKES[v.forging][0]} bolts in ${Math.ceil(v.forge / f)}s` : short >= 0 ? `Needs ${['silver', 'herbs', 'moonstones'][short]}` : 'Ready', work(1) ? `Heals ${(work(1) * HEALER.heals).toFixed(1)} a second` : 'No one here', work(2) ? v.fires.some(x => x > 0) ? 'Fighting the fire' : `Mends ${(work(2) * REPAIRS.heals).toFixed(1)} a second` : 'No one here'];
-    infos.forEach((e, i) => { if (e.textContent !== t[i]) e.textContent = t[i]; });
+    making.hidden = !v.canMake(2); root.classList.toggle('four', !making.hidden); if (!v.canMake(input.make)) input.make = 1; kinds.forEach(b => { b.hidden = !v.canMake(+b.dataset.make); b.setAttribute('aria-pressed', +b.dataset.make === input.make); });
+    uses.forEach((b, at) => {
+      const n = v.able[at], rate = work(at), stop = blocked(at), full = n >= 1, t = full ? stop || [`Send ${FORGE.gives} ${MAKES[input.make]}`, 'Heal the shooters', 'Fix the weakest part'][at] : rate ? `Ready in ${Math.max(1, Math.ceil((1 - n) * ABILITY.work[at] / rate))}s` : 'No one here';
+      b.classList.toggle('ready', full && !stop); const w = Math.round(n * 100) + '%', i = b.firstChild, l = b.lastChild; if (i.style.width !== w) i.style.width = w; if (l.textContent !== t) l.textContent = t;
+    });
   }
   return {
-    draw, get hint() { return picked ? 'Now tap a slot' : 'Tap a dwarf, then a slot. The bars fill as they learn'; },
-    status: v => DWARVES.stations.map((_, at) => v.dwarves.filter(d => d.at === at).length),
+    draw, get hint() { return picked ? 'Now tap a slot' : 'More dwarves at a job fill its button faster. Tap a full button to use it'; },
+    status: v => { view = v; return DWARVES.stations.map((_, at) => ({ n: v.able[at], ready: v.able[at] >= 1 && !blocked(at) })); },
   };
 }

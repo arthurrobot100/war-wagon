@@ -17,7 +17,7 @@ export function deeds(o) {
   const n = k => Math.max(0, Math.round(+o.tally?.[k] || 0)), some = (c, one, many = one + 's') => c ? `${c} ${c === 1 ? one : many}` : '';
   const row = (who, ...list) => { const did = list.filter(Boolean); return did.length ? `${who}: ${did.join(', ')}` : ''; };
   return [row('Front crossbow', some(n('downfront'), 'enemy stopped', 'enemies stopped'), some(n('grabfront'), 'treasure hooked', 'treasures hooked')), row('Back crossbow', some(n('downback'), 'enemy stopped', 'enemies stopped'), some(n('grabback'), 'treasure hooked', 'treasures hooked')),
-    row('Inside the wagon', some(n('fix'), 'repair'), some(n('pour'), 'potion'), some(n('solved') + n('charged'), 'rune puzzle'), some(n('cast'), 'spell'))].filter(Boolean);
+    row('Inside the wagon', some(n('fix'), 'repair'), some(n('pour'), 'potion'), some(n('solved') + n('charged'), 'rune puzzle'), some(n('cast'), 'spell'), some(n('used'), 'dwarf ability', 'dwarf abilities'))].filter(Boolean);
 }
 
 const whole = { hp: [100, 100, 100], aim: { front: .6, back: .6 }, fires: [], most: 100, seats: { front: { on: 1 }, back: { on: 1 } }, clock: 0 }, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };

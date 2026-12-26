@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 18;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 19;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -12,50 +12,57 @@ export const LOOT = ['silver', 'herbs', 'moonstones'];
 
 export const WAGON = { speed: 120, health: 100 };   // health is for each part; if any part reaches 0, the run is over
 
-/* The seven nights. "every" is the seconds between enemies; "mix" is how likely each kind is.
-   w wolf, d dire wolf, a armored wolf, b bat, i wisp (starts fires). "pack" is how many wolves come in a rush. */
+/* The seven nights. "every" is the seconds between enemies; "mix" is how likely each kind is: w wolf, d dire wolf, a armored wolf, b bat.
+   "pack" is how many wolves come in a rush. "wisps" and "archers" are the seconds between new ones, and how many can be out at once. */
 export const NIGHTS = {
   seconds: 120, rest: 6,
   lastPush: 0.75,         // enemies come this much quicker in the last third of a night
   packWarn: 8,            // seconds of warning before a pack
   list: [
-    { name: 'The forest edge',   fresh: 'Wolves hunt from both ends',                         every: 2.6, mix: { w: .86, b: .14 }, pack: 3 },
-    { name: 'Bat hollow',        fresh: 'Bats swarm the middle, and the runes wake up', every: 2.2, mix: { w: .66, b: .28, d: .06 }, pack: 4 },
-    { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.0, mix: { w: .62, b: .26, d: .12 }, pack: 5 },
-    { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 1.75, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 6 },
-    { name: 'The storm road',    fresh: 'Armored wolves shrug off basic bolts. The forge can make new kinds', every: 1.4, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 8 },
-    { name: 'The frozen pass',   fresh: 'Packs attack both ends at once',                     every: 1.2, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
-    { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.15, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
+    { name: 'The forest edge',   fresh: 'Wolves hunt from both ends, and wisps throw fire',   every: 2.6, mix: { w: .84, b: .16 }, pack: 6, wisps: [4.2, 3] },
+    { name: 'Bat hollow',        fresh: 'Bone archers shoot at the roof, and the runes wake up', every: 2.9, mix: { w: .66, b: .28, d: .06 }, pack: 6, wisps: [4.5, 3], archers: [14, 2] },
+    { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.7, mix: { w: .62, b: .26, d: .12 }, pack: 6, wisps: [4.2, 4], archers: [14, 2] },
+    { name: 'The burning wood',  fresh: 'Wisps swarm, and bats steal loot',                   every: 2.0, mix: { w: .60, b: .26, d: .14 }, pack: 9, wisps: [2.4, 8], archers: [11, 3] },
+    { name: 'The storm road',    fresh: 'Armored wolves shrug off basic bolts',               every: 1.6, mix: { w: .44, b: .22, d: .14, a: .20 }, pack: 12, wisps: [3.8, 5], archers: [9, 4] },
+    { name: 'The frozen pass',   fresh: 'Packs attack both ends at once',                     every: 1.35, mix: { w: .42, b: .20, d: .15, a: .23 }, pack: 15, wisps: [3.2, 7], archers: [8, 4] },
+    { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.4, mix: { w: .42, b: .20, d: .15, a: .23 }, pack: 14, wisps: [4, 5], archers: [8, 4] },
   ],
   packsAt: [36, 70, 102], // seconds into the night
   packGap: 26,            // how closely a pack runs together: tight enough for a Fire bolt to catch several
-  tougher: [1, 1, 1, 1, 1.2, 1.35, 1.5],   // enemies have this many times the health on each night (not the vampire lord)
+  tougher: [1, 1.05, 1.2, 1.45, 1.8, 2.15, 2.4],   // enemies have this many times the health on each night (not the vampire lord)
   faster: 2.2,            // and run this much quicker with each night
-  drops: [.95, .8, .7, .6, .52, .47, .44],     // and carry less loot, so what you have matters
+  drops: [.95, .75, .62, .48, .38, .32, .28],     // and carry less loot, so what you have matters
 };
 /* Hoarding draws wolves. Carry more than this of anything and a pack picks up the scent. There is time to spend:
    everything spent is one wolf fewer, and getting back down to the limit loses the pack altogether. */
-export const SCENT = { night: 2, limit: [10, 10, 5], warn: 25, least: 3, most: 12, firstAt: 10, clearOfPacks: 6, again: 22, lostAgain: 10 };   // limit: silver, herbs, moonstones
+export const SCENT = { night: 2, limit: [16, 12, 6], warn: 25, least: 2, most: 3, firstAt: 10, clearOfPacks: 6, again: 32, lostAgain: 12 };   // limit: silver, herbs, moonstones. The pack is never bigger than "most" plus one for each night
 
 /* Shown at camp before each night: what is new, for the shooters and for the keeper. */
 export const NEWS = {
-  2: ['Bats come in swarms and dive at the middle of the wagon. Either crossbow can hit them. Dire wolves are big, slow and carry extra loot.', `The runes are awake. Spend 1 moonstone and solve one to charge a spell: Ward, Storm or Swift hands. Don't hoard: more than ${SCENT.limit[0]} silver, ${SCENT.limit[1]} herbs or ${SCENT.limit[2]} moonstones draws a pack.`],
-  3: ['The road forks partway through the night. The rough road has more enemies and more loot, and the safe one is quieter.', 'When a fork is coming, open Runes, spend 1 moonstone and solve the puzzle in time to take the safe road.'],
-  4: ['Wisps are little flames that set the wagon on fire, so shoot them first. Bats can steal loot now: shoot the thief to get it back.', 'Expect a lot more fires. Tap to put them out, or brew a Frost potion to put them all out at once.'],
-  5: ['Armored wolves barely feel basic bolts, and packs bring them along. Use Sharp bolts, Frost bolts to slow them, or Fire bolts that burst. Keys 1 to 4 switch.', 'The forge can make Frost and Fire bolts now. Pick which kind at the top of the Dwarves bench, and ask the roof what they need.'],
-  6: ['Packs hit both ends at once now. Neither of you can lean on the other, so save your best bolts for them.', 'Packs hit both ends at once now. Have a Storm charged and a potion ready when the warning comes.'],
+  2: ['Bone archers hang back behind the wolves and shoot at you. Their eyes glow as they draw: any hit spoils the shot. You can shoot the arrow down, too.', `The shooters will get hurt, so keep a dwarf healing. The runes are awake: spend 1 moonstone and solve one to charge a spell. You can only hold two. More than ${SCENT.limit[0]} silver, ${SCENT.limit[1]} herbs or ${SCENT.limit[2]} moonstones draws a pack.`],
+  3: ['The road forks partway through the night. The rough road has more enemies and more loot, and the safe one is quieter. Frost bolts nearly stop whatever they hit.', 'When a fork is coming, open Runes, spend 1 moonstone and solve the puzzle in time to take the safe road. The forge can make Frost bolts now.'],
+  4: ['Wisps come in swarms. Shoot them, or shoot their fireballs down. Bats can steal loot now: shoot the thief to get it back. Fire bolts burst and catch a crowd.', 'Expect a lot of fires. A Frost potion puts them all out at once. The forge can make Fire bolts now, but they cost double.'],
+  5: ['Armored wolves barely feel basic bolts, and packs bring them along. Sharp bolts hit hardest, Frost bolts nearly stop them, and Fire bolts burst. Keys 1 to 4 switch.', 'Armored wolves barely feel basic bolts, so ask the roof which kind they need, and keep the forge busy.'],
+  6: ['Packs hit both ends at once now. Neither of you can lean on the other, so save your best bolts for them.', 'Packs hit both ends at once now. Have a Storm charged, and hold your repair until the worst moment.'],
   7: ['The vampire lord is waiting. Save your best bolts for him, and watch for the bats he calls.', 'The last night. Save spells and potions for the vampire lord: Storm hits him three times as hard.'],
 };
-export const UNLOCK = { spells: 2, forks: 3, steal: 4, fire: 4, ammo: 5, bothEnds: 6, boss: 7 };   // the night each thing begins
+export const UNLOCK = { spells: 2, forks: 3, ammo: 3, fireBolts: 4, steal: 4, fire: 4, armor: 5, bothEnds: 6, boss: 7 };   // the night each thing begins
 
 export const ENEMIES = {
   w: { name: 'wolves',          health: 3,  speed: 76, bite: 6,  every: 1.3, drops: .60, big: 1 },
   d: { name: 'a dire wolf',     health: 10, speed: 50, bite: 12, every: 1.8, drops: 1, count: 2, big: 1.55, shakes: 6 },
-  a: { name: 'armored wolves', health: 5,  speed: 62, bite: 8,  every: 1.4, drops: .9, big: 1.12, basicTimes: .25 },
+  a: { name: 'armored wolves', health: 5,  speed: 62, bite: 8,  every: 1.4, drops: .9, big: 1.12, basicTimes: .4 },
   b: { name: 'bats',            health: 1,  speed: 165, bite: 7, hover: [.3, 1.2], dive: 300, drops: .35, fly: 1 },
-  i: { name: 'fire',            health: 2,  speed: 78, drops: .25, fly: 1 },
+  i: { name: 'fire',            health: 2,  speed: 120, drops: .5, fly: 1 },
+  s: { name: 'bone archers',    health: 3,  speed: 66, drops: .8, big: 1 },
+  f: { name: 'fire',            health: .2, speed: 0, drops: 0, fly: 1, shot: 1 },      // a wisp's fireball
+  r: { name: 'bone archers',    health: .2, speed: 0, drops: 0, fly: 1, shot: 1 },      // an archer's arrow
   v: { name: 'the vampire lord', health: 520, bite: 15, every: 3.1, fly: 1, comesAt: 36 },
 };
+/* A wisp hangs back and throws fire at its own end of the wagon or the middle, with equal chances. */
+export const WISPS = { stays: [265, 340], first: 1.2, every: [4, 6], flight: 2.1, damage: 4, lights: .8 };
+/* An archer stops well short, draws for a moment, and shoots the dwarf at its own end. Any hit while it draws spoils the shot. */
+export const ARCHERS = { stays: [285, 335], waits: 2.6, draws: 1.5, spoiled: 1.6, flight: 1.25, hurts: 12, tires: .35 };
 export const WOLVES = { startsAt: 440, bitesAt: 140 };
 
 /* Rocks can be seen coming. Only the hook clears them. They favor whichever side has fewer enemies, so the quiet shooter has a job. */
@@ -63,7 +70,7 @@ export const ROCKS = { firstAfter: 12, minGap: 8, maxGap: 14, damage: 10, middle
 
 /* Any bite can start a fire. These are chances for each bite; a part below half health catches twice as easily. */
 export const SPARKS = { w: .015, d: .015, a: .025, b: .03, flaming: .45, flamingBats: .35, damaged: 2 };   // flamingBats: how many bats carry a flame
-export const FIRE = { starts: 5, grows: .5, most: 10, hurts: .42, tap: .5, crew: .2 };   // a fire's size goes from 0 to 10; each point hurts this much a second
+export const FIRE = { starts: 5, grows: .5, most: 10, hurts: .42, tap: .6 };   // a fire's size goes from 0 to 10; each point hurts this much a second
 
 export const REPAIR = {
   heals: 2.2,             // each tap
@@ -76,11 +83,14 @@ export const BOW = {
   reload: .55, boltSpeed: 460, gravity: 150,
   lowest: -1.35, highest: 2.75,          // radians: from the road below, up and over the wagon's roof
   kinds: ['Basic', 'Sharp', 'Frost', 'Fire'],
-  damage: [1, 3, 2, 2],
-  chill: 4, splash: 70,                  // frost slows for this many seconds; fire bolts burst this wide
+  damage: [1, 5, 3, 3], heavy: .5, string: .75,      // each Heavy heads adds this much; each Oiled string multiplies the reload
+  chill: 4, frosted: .2, wintry: .5, splash: 70,                  // frost lasts this many seconds; a Frost bolt leaves this much speed, a Winter quiver this much; fire bolts burst this wide
 };
+/* Endless bolts tire the dwarf who shoots them. A rest brings his strength back, and so does the healer. Bolts from the forge never tire him. */
+export const STAMINA = { shot: .1, rest: .7, refill: .8, tiresAt: .5, weakest: .25 };
+export const strength = e => e >= STAMINA.tiresAt ? 1 : STAMINA.weakest + (1 - STAMINA.weakest) * Math.max(0, e) / STAMINA.tiresAt;
 export const HOOK = { reload: .4, speed: 950, reach: 34 };   // only grabs loot, never uses a bolt
-export const DROPS = { silver: .54, herbs: .32, stays: 7 };   // the rest are moonstones
+export const DROPS = { silver: .56, herbs: .35, stays: 7 };   // the rest are moonstones
 
 export const DWARVES = {
   stations: ['Forge', 'Healer', 'Repairs'], slots: 4,
@@ -92,9 +102,9 @@ export const DWARVES = {
   walk: 2,                // seconds to change jobs
   learn: [0, 150, 330],   // seconds at a job to go from 1 to 2, and from 2 to 3. Moving away keeps what was learned
 };
-export const FORGE = { work: 10, gives: 3, most: 40, costs: [null, [1, 0, 0], [1, 1, 0], [2, 0, 0]] };   // cost of each batch: silver, herbs, moonstones
-export const REPAIRS = { heals: .22 };
-export const HEALER = { heals: .9 };
+/* Each station charges one ability, faster with more and better dwarves. A full charge waits until it is used. */
+export const ABILITY = { work: [28, 38, 46], heals: 30, braces: 30, bracedFor: 5 };
+export const FORGE = { gives: 10, most: 40, costs: [0, 3, 3, 6] };   // silver for each batch of Sharp, Frost or Fire
 export const SHOOTER = { health: 100, bite: 9, direBite: 18, rock: 5, downFor: 9, backWith: 45 };
 
 export const BREW = {
@@ -106,8 +116,9 @@ export const BREW = {
 export const FORK = { warnAt: 20, choiceAt: 66, lasts: 30, safe: 1.45, rough: .7, roughLoot: 1 };
 export const SPELLS = {
   names: ['Ward', 'Storm', 'Swift hands'],
-  about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarves work three times as fast for 15 seconds'],
-  ward: 8, storm: 6, swift: 15, swiftTimes: 3,
+  about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarf abilities charge three times as fast for 15 seconds'],
+  holds: 2,               // charged or half done, at once
+  ward: 8, storm: 8, swift: 15, swiftTimes: 3,
 };
 
 export const REST = {

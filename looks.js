@@ -1,5 +1,5 @@
 // Drawings. Nothing here changes the game.
-import { SEATS, ENEMIES } from './rules.js';
+import { SEATS, ENEMIES, ARCHERS } from './rules.js';
 
 export const INK = '#1a1526';
 export const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -68,6 +68,21 @@ function crossbow(g, side, aim, colour, here, type) {
 }
 
 /* The whole wagon, centred on x = 0 with its wheels on y = 0. */
+/* The dwarf behind each crossbow. He cranks between shots, and goes red, sweats and slumps as he tires. */
+function shooter(g, v, s, k, i) {
+  const down = v.down?.[i] > 0, e = v.energies[i], tired = Math.max(0, Math.min(1, (.62 - e) / .62)), hurt = v.hurtT?.[i] > 0, crank = v.crank?.[k] || 0, t = v.clock * (1 + tired * 1.4) + i * 2;
+  g.save(); g.translate(s * 56, -127); if (down) { g.translate(-s * 8, -10); g.rotate(-s * 1.5); } else { g.rotate(s * tired * .16); g.translate(hurt ? -s * 4 : 0, Math.abs(Math.sin(v.clock * (3 + tired * 5))) * tired * 2.5); g.scale(1, 1 - tired * .1); }
+  dwarf(g, 0, 0, .66, SEATS[k].colour, down ? 1 : t, { flip: s < 0, beard: i ? '#d9b45a' : '#b5552e', face: hurt ? '#ff8a7a' : tired > .15 ? mixed(tired) : 0, arm: down ? .5 : -1.35 + Math.sin(crank * 18) * .7, talk: tired > .55, lively: false });
+  if (!down && tired > .3) for (let n = 0; n < 3; n++) { const q = (v.clock * 1.3 + n / 3) % 1; g.globalAlpha = (1 - q) * Math.min(1, tired * 1.4); dot(g, INK, (n - 1) * 15, -58 - q * 16 + q * q * 34, 3.8); dot(g, '#9fdcff', (n - 1) * 15, -58 - q * 16 + q * q * 34, 2.6); } g.globalAlpha = 1;
+  if (down) for (let n = 0; n < 3; n++) { const a = v.clock * 4 + n * 2.1; g.save(); g.rotate(s * 1.5); dot(g, '#ffd77a', Math.cos(a) * 15 - s * 44, -8 + Math.sin(a) * 5, 2.6); g.restore(); }
+  g.restore();
+}
+const mixed = k => `rgb(${232 + k * 10 | 0},${180 - k * 88 | 0},${140 - k * 62 | 0})`;
+/* iron plates over a part the repair crew has braced */
+function brace(g, x, left, t) {
+  g.globalAlpha = Math.min(1, left * 2); for (const y of [-97, -66]) { box(g, INK, x + 2, y, 69, 18, 4); box(g, '#aeb9c6', x + 4, y + 2, 65, 14, 3); box(g, '#dfe7ef', x + 4, y + 2, 65, 4, 2); for (const q of [10, 36, 62]) dot(g, '#5d6875', x + q, y + 9, 2.6); }
+  g.strokeStyle = '#8fd8ff'; g.lineWidth = 3; g.globalAlpha *= .55 + Math.sin(t * 9) * .3; g.strokeRect(x, -104, 73, 82); g.globalAlpha = 1;
+}
 export function wagon(g, v) {
   const roll = v.dist / 26;
   [[-110, 0], [-36.7, 1], [36.7, 2]].forEach(([x, i]) => {
@@ -85,6 +100,8 @@ export function wagon(g, v) {
     for (let k = 0; k < 4; k++) { const a = roll + k * Math.PI / 4; line(g, '#5b3b22', 3, x - 17 * Math.cos(a), -22 - 17 * Math.sin(a), x + 17 * Math.cos(a), -22 + 17 * Math.sin(a)); }
     dot(g, '#d9d9d9', x, -22, 4.5);
   }
+  if (v.energies) for (const [s, k, i] of [[1, 'front', 0], [-1, 'back', 1]]) if (v.seats[k]?.on) shooter(g, v, s, k, i);
+  (v.braced || []).forEach((b, i) => { if (b > 0) brace(g, -110 + i * 73.4, b, v.clock); });
   crossbow(g, 1, v.aim.front, SEATS.front.colour, v.seats.front?.on, v.load?.[0] || 0); crossbow(g, -1, v.aim.back, SEATS.back.colour, v.seats.back?.on, v.load?.[1] || 0);
   if (v.haste > 0) for (const s of [1, -1]) { dot(g, `rgba(255,215,122,${.28 + Math.sin(v.clock * 14) * .1})`, s * 96, -142, 40); for (let i = 0; i < 4; i++) { const k = (v.clock * 3 + i / 4) % 1; line(g, `rgba(255,240,190,${1 - k})`, 3, s * (70 - k * 34), -160 + i * 11, s * (52 - k * 34), -160 + i * 11); } }
   if (v.swift > 0) {      // the workshop is going flat out: a blazing window, flying sparks and chimney smoke
@@ -99,7 +116,7 @@ export function wagon(g, v) {
 /* Bolts, splinters and sparks, drawn over everything else on the road. */
 export function bits(g, v) {
   if (v.hook) { const s = v.seat === 'front' ? 1 : -1, h = v.hook; line(g, '#1a1526', 4, s * 88, -140, h.x, -h.y); line(g, '#d8c19a', 2, s * 88, -140, h.x, -h.y); dot(g, INK, h.x, -h.y, 7); g.strokeStyle = '#dfe5ea'; g.lineWidth = 3.5; g.beginPath(); g.arc(h.x, -h.y, 7, 0, 4.4); g.stroke(); }
-  for (const b of v.bolts) { const l = Math.hypot(b.vx, b.vy) / 20; if (b.type) line(g, BOLT[b.type] + '66', 9, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); line(g, BOLT[b.type || 0], b.type ? 4.5 : 3.5, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); }
+  for (const b of v.bolts) { const l = Math.hypot(b.vx, b.vy) / 20; if (b.type) line(g, BOLT[b.type] + '66', 9, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); const p = b.type ? 1 : b.power ?? 1, wob = (1 - p) * Math.sin(v.clock * 40 + b.x * .1) * 5; g.globalAlpha = .45 + .55 * p; line(g, BOLT[b.type || 0], b.type ? 4.5 : 1.6 + 1.9 * p, b.x, -b.y + wob, b.x - b.vx / l * (.6 + .4 * p), -b.y + b.vy / l * (.6 + .4 * p) - wob); g.globalAlpha = 1; }
   for (const p of v.puffs) { g.globalAlpha = Math.min(1, p.t * 2); const c = { dust: ['#b8a58c', 7], spark: ['#ffe08a', 3], wood: ['#c08a52', 3.5], heal: ['#8df0a0', 4], steam: ['#e6eef5', 5], ice: ['#a9e2ff', 3.5], flame: ['#ff8a2a', 6], bat: ['#6b3a5a', 4] }[p.k] || ['#fff', 3]; dot(g, c[0], p.x, -p.y, c[1]); } g.globalAlpha = 1;
   for (const z of v.zaps || []) { g.globalAlpha = Math.min(1, z.t * 3); const n = 6, p = []; for (let i = 0; i <= n; i++) p.push(z.x + (z.tx - z.x) * i / n + (i && i < n ? (rnd(i + Math.floor(z.t * 30)) - .5) * 34 : 0), -(z.y + (z.ty - z.y) * i / n)); line(g, z.c + '55', 11, ...p); line(g, z.c, 3.5, ...p); } g.globalAlpha = 1;
   for (const f of v.flying) { const e = f.t * f.t; gem(g, f.k, f.x * (1 - e), -(f.y + (90 - f.y) * e + Math.sin(f.t * 3.1) * 40), 1 - f.t * .4); }
@@ -118,11 +135,31 @@ export function boulder(g, x, y, turn, s = 1) {
   g.save(); g.translate(x, -y); g.scale(s, s); g.rotate(turn); const p = [-19, 5, -15, -11, -3, -18, 12, -14, 19, -1, 14, 12, 1, 18, -13, 15]; poly(g, INK, ...p.map(v => v * 1.17)); poly(g, '#8f8a96', ...p); poly(g, '#aca7b3', -15, -11, -3, -18, 12, -14, 3, -5, -9, -2); poly(g, '#6e6975', 14, 12, 1, 18, -13, 15, -2, 8); line(g, '#5d5864', 2, 3, -5, 8, 3, 5, 10); g.restore();
 }
 /* Any enemy. Ground ones stand on the road and face the wagon. */
-export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); if (e.cold && !fallen) ice(g, e); }
+export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else if (e.k === 's') archer(g, e, fallen); else if (e.k === 'f') { fireball(g, e); return; } else if (e.k === 'r') { arrow(g, e); return; } else wolf(g, e, fallen); if (e.cold && !fallen) ice(g, e); }
 /* anything slowed by frost, from a bolt or a potion, wears ice */
 function ice(g, e) {
   const big = e.k === 'v' ? 2.6 : e.k === 'd' ? 1.7 : e.k === 'b' || e.k === 'i' ? .8 : 1, y = -e.y - (ENEMIES[e.k].fly ? 0 : 20 * big); dot(g, '#a9e2ff33', e.x, y, 34 * big);
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.id, r = (17 + (i % 2) * 9) * big, x = e.x + Math.cos(a) * r, q = y + Math.sin(a) * r * .7, k = 5 * Math.sqrt(big); for (let j = 0; j < 3; j++) { const b = j * Math.PI / 3 + e.step * .1; line(g, '#f2fbff', 1.8, x - Math.cos(b) * k, q - Math.sin(b) * k, x + Math.cos(b) * k, q + Math.sin(b) * k); } }
+}
+/* which way something in the air is heading, from how it last moved */
+function heading(e) { const dx = e.x - (e.px ?? e.x + (e.x > 0 ? 1 : -1)), dy = e.y - (e.py ?? e.y); if (Math.hypot(dx, dy) > .4) { e.turn = Math.atan2(-dy, dx); e.px = e.x; e.py = e.y; } return e.turn ?? (e.x > 0 ? Math.PI : 0); }
+function fireball(g, e) {
+  const a = heading(e); g.save(); g.translate(e.x, -e.y); dot(g, '#ff7a2a33', 0, 0, 25); g.rotate(a); const k = Math.sin(e.step * 2) * 4;
+  poly(g, '#ff7a1f', 9, -9, -32 - k, -3, -18, 0, -38 + k, 4, 9, 9); poly(g, '#ffd77a', 6, -5, -18 + k, 0, 6, 5); dot(g, INK, 0, 0, 12); dot(g, '#ff8a2a', 0, 0, 10); dot(g, '#fff0b8', 2, 0, 5.5); g.restore();
+}
+function arrow(g, e) { g.save(); g.translate(e.x, -e.y); g.rotate(heading(e)); line(g, '#ff5a4e55', 11, -26, 0, 14, 0); line(g, INK, 6.5, -22, 0, 14, 0); line(g, '#efe6d2', 3.2, -22, 0, 14, 0); poly(g, INK, 23, 0, 10, -8, 10, 8); poly(g, '#ff7a6e', 20, 0, 12, -5, 12, 5); poly(g, '#d9d2e6', -18, 0, -29, -6, -25, 0, -29, 6); g.restore(); }
+/* A skeleton with a longbow. Its eyes glow and the ring fills as it draws. */
+function archer(g, e, fallen) {
+  const face = e.x > 0 ? -1 : 1, bone = e.flash > 0 ? '#fff' : e.cold ? '#a8dcf8' : '#ece4d0', k = e.drawing && !fallen ? Math.min(1, Math.max(0, e.drawClock - e.drawing) / ARCHERS.draws) : 0, walk = e.v && !fallen ? Math.sin(e.step) : 0;
+  g.save(); g.translate(e.x, 0); g.scale(face, 1); if (fallen) { g.globalAlpha = Math.min(1, e.t * 1.5); g.rotate((1.1 - e.t) * -1.6); }
+  const limb = (c, w, ...p) => { line(g, INK, w + 4, ...p); line(g, c, w, ...p); };
+  limb(bone, 4, -3, -28, -7 - walk * 7, -14, -8 - walk * 9, -1); limb(bone, 4, 4, -28, 6 + walk * 7, -14, 5 + walk * 9, -1); poly(g, INK, -13, -53, 12, -53, 15, -22, 2, -27, -12, -20); poly(g, e.flash > 0 ? '#fff' : '#5a3f74', -10, -50, 9, -50, 11, -27, 2, -31, -9, -25);
+  line(g, bone, 2.4, -6, -45, 7, -45); line(g, bone, 2.4, -5, -39, 7, -39);
+  const pull = 13 * k; g.strokeStyle = INK; g.lineWidth = 7; g.beginPath(); g.arc(9, -44, 23, -1.25, 1.25); g.stroke(); g.strokeStyle = '#a8763f'; g.lineWidth = 3.5; g.stroke(); const bx = 9 + 23 * Math.cos(1.25), by = 23 * Math.sin(1.25); line(g, '#f4f4f4', 1.5, bx, -44 - by, bx - 4 - pull, -44, bx, -44 + by); if (k) { line(g, INK, 5, bx - 4 - pull, -44, 38, -44); line(g, '#ff9a8a', 2.6, bx - 4 - pull, -44, 38, -44); }
+  limb(bone, 3.5, 4, -47, 30, -44); limb(bone, 3.5, -5, -47, -9 - pull * .5, -39, bx - 5 - pull, -44);
+  dot(g, INK, 1, -63, 12); dot(g, bone, 1, -64, 9.5); box(g, bone, -3, -58, 9, 6, 2); if (k) dot(g, '#ff3a3a66', 5, -65, 7 + k * 5); dot(g, k ? '#ff3a3a' : INK, 5, -65, 2.9); dot(g, k ? '#ff3a3a' : INK, -2, -65, 2.4); poly(g, INK, -13, -66, -9, -80, 4, -79, 13, -68); poly(g, '#7d6a94', -9, -68, -6, -77, 3, -76, 9, -69);
+  g.restore(); if (k) { g.strokeStyle = '#1a1526aa'; g.lineWidth = 7; g.beginPath(); g.arc(e.x, -46, 45, 0, 7); g.stroke(); g.strokeStyle = '#ff5a4e'; g.lineWidth = 4; g.beginPath(); g.arc(e.x, -46, 45, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke(); }
+  if (!fallen && e.hp < e.full) bar(g, e.x, -98, 34, e.hp / e.full);
 }
 function bar(g, x, y, l, part) { box(g, INK, x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', x - l / 2, y, l * Math.max(0, part), 4, 2); }
 function bat(g, e) {
@@ -152,9 +189,9 @@ function wolf(g, w, fallen) {
 export function dwarf(g, x, y, s, colour, t, o = {}) {
   const hop = Math.abs(Math.sin(t * 3)) * (o.lively ? 4 : 1.2); g.save(); g.translate(x, y - hop * s); g.scale(s * (o.flip ? -1 : 1), s);
   box(g, INK, -16, -9, 14, 11, 4); box(g, INK, 3, -9, 14, 11, 4); box(g, INK, -21, -46, 42, 42, 13); box(g, colour, -18, -43, 36, 36, 11); box(g, '#3b2a22', -18, -19, 36, 6); box(g, '#ffd77a', -4, -20, 8, 8, 2);
-  const wave = o.wave ? -2.3 + Math.sin(t * 8) * .3 : .5 + Math.sin(t * 2) * .08; g.save(); g.translate(17, -36); g.rotate(wave); line(g, INK, 13, 0, 0, 0, 19); line(g, colour, 8.5, 0, 0, 0, 17); dot(g, '#e8b48c', 0, 20, 5); g.restore();
-  line(g, INK, 13, -17, -34, -21, -17); line(g, colour, 8.5, -17, -34, -21, -18); dot(g, '#e8b48c', -21, -15, 5);
-  box(g, INK, -17, -72, 34, 30, 12); box(g, '#e8b48c', -14.5, -69, 29, 24, 10);
+  const skin = o.face || '#e8b48c', wave = o.arm != null ? o.arm : o.wave ? -2.3 + Math.sin(t * 8) * .3 : .5 + Math.sin(t * 2) * .08; g.save(); g.translate(17, -36); g.rotate(wave); line(g, INK, 13, 0, 0, 0, 19); line(g, colour, 8.5, 0, 0, 0, 17); dot(g, skin, 0, 20, 5); g.restore();
+  line(g, INK, 13, -17, -34, -21, -17); line(g, colour, 8.5, -17, -34, -21, -18); dot(g, skin, -21, -15, 5);
+  box(g, INK, -17, -72, 34, 30, 12); box(g, skin, -14.5, -69, 29, 24, 10);
   poly(g, INK, -19, -58, 19, -58, 16, -36, 0, -20 , -16, -36); const beard = o.beard || '#b5552e'; poly(g, beard, -16, -56, 16, -56, 13, -37, 0, -24, -13, -37); if (o.talk && Math.sin(t * 11) > 0) dot(g, '#5a2318', 0, -49, 4); else line(g, '#7a3a22', 2, -5, -50, 5, -50);
   if (t % 3.4 > .13) { dot(g, INK, -6, -61, 2.2); dot(g, INK, 6, -61, 2.2); } else { line(g, INK, 1.8, -8, -61, -4, -61); line(g, INK, 1.8, 4, -61, 8, -61); } dot(g, '#d9976e', 0, -57, 4.5);
   poly(g, '#f4e7b0', -16, -70, -30, -86, -11, -78); poly(g, '#f4e7b0', 16, -70, 30, -86, 11, -78); poly(g, INK, -21, -65, -16, -82, 0, -92, 16, -82, 21, -65); poly(g, '#9aa3ad', -17, -67, -13, -80, 0, -88, 13, -80, 17, -67); box(g, '#dfe5ea', -20, -70, 40, 6, 2);

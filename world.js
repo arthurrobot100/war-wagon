@@ -2,7 +2,7 @@
 // draws a View (view.js), which follows the updates and fills in the movement between them.
 //
 // Distances are measured from the middle of the wagon: plus is ahead (front), minus is behind (back).
-import { VERSION, WAGON, NIGHTS, UNLOCK, ENEMIES, WOLVES, ROCKS, SPARKS, FIRE, REPAIR, BOW, DROPS, STORY, DWARVES, FORGE, REPAIRS, HEALER, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
+import { VERSION, WAGON, NIGHTS, SCENT, UNLOCK, ENEMIES, WOLVES, ROCKS, SPARKS, FIRE, REPAIR, BOW, DROPS, STORY, DWARVES, FORGE, REPAIRS, HEALER, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
 import { ARTIFACTS, forSeat } from './artifacts.js';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -39,7 +39,7 @@ export class World {
   }
   /* everything that starts again each night */
   dusk() {
-    this.t = 0; this.foes = []; this.loot = []; this.rocks = []; this.fires = [0, 0, 0]; this.spawnAt = NIGHTS.rest; this.rockAt = ROCKS.firstAfter; this.tapRoom = REPAIR.tapsPerSecond; this.packs = 0; this.pack = null; this.boss = false;
+    this.t = 0; this.foes = []; this.loot = []; this.rocks = []; this.fires = [0, 0, 0]; this.spawnAt = NIGHTS.rest; this.rockAt = ROCKS.firstAfter; this.tapRoom = REPAIR.tapsPerSecond; this.packs = 0; this.pack = null; this.boss = false; this.scent = null; this.scentAt = SCENT.firstAt;
     this.haste = this.frost = this.ward = this.swift = 0; this.fork = null; this.road = this.roadT = 0; this.lootAt = 1; this.fireAt = 14; for (const s of BOWS) { this.crew[s] = Math.max(this.crew[s], SHOOTER.health * .7); this.down[s] = 0; }
   }
   save() { const { events, last, lastHit, here, ...rest } = this; return rest; }
@@ -152,7 +152,7 @@ export class World {
     this.t += dt; this.tapRoom = Math.min(REPAIR.tapsPerSecond, this.tapRoom + REPAIR.tapsPerSecond * dt); this.crewWork(dt); this.roads(dt);
     for (const l of this.loot) { l.t -= dt; l.x += Math.sign(l.x) * 12 * dt; } this.loot = this.loot.filter(l => l.t > 0);
     this.fires.forEach((f, p) => { if (f > 0) { this.fires[p] = Math.min(FIRE.most, f + FIRE.grows * dt); this.damage(p, f * FIRE.hurts * (this.has('inside', 'sand') ? .5 : 1) * dt, 'fire'); } }); if (this.phase !== 'ride') return;
-    if (this.practice) { this.practiceStep(dt); return; }
+    this.smell(dt); if (this.practice) { this.practiceStep(dt); return; }
     if (this.t > this.rockAt) { this.rockAt = this.t + rand(ROCKS.minGap, ROCKS.maxGap); this.rock(); } this.roll(dt); if (this.phase !== 'ride') return;
     const lastNight = this.night === UNLOCK.boss, late = !lastNight && this.t > NIGHTS.seconds - 8;
     if (this.t > this.spawnAt && !late) { const push = this.t > NIGHTS.seconds * .66 && !lastNight ? NIGHTS.lastPush : 1; this.spawnAt = this.t + this.plan.every * push * (this.road === 1 ? FORK.safe : this.road === 2 ? FORK.rough : 1) * rand(.7, 1.3); const k = this.choose(); this.spawn(k); if (k === 'b') this.spawn(k); }
@@ -161,8 +161,23 @@ export class World {
     for (const e of this.foes) { if (e.hp > 0) this.foe(e, dt); if (this.phase !== 'ride') return; } this.foes = this.foes.filter(e => e.hp > 0);
     if (this.t >= NIGHTS.seconds && !lastNight) this.rest();
   }
+  /* a big stash draws a pack, with time to spend it first */
+  above(k) { return this.stash[k] - SCENT.limit[k]; }
+  scentSize() { return this.scent ? Math.min(SCENT.most, SCENT.least + Math.max(0, this.above(this.scent.of))) : 0; }
+  smell(dt) {
+    if (!this.practice && this.night < SCENT.night) return; const c = this.scent;
+    if (!c) {
+      const end = this.practice ? PRACTICE.length : NIGHTS.seconds, lands = this.t + SCENT.warn; if (this.t < this.scentAt || this.boss || lands > end - 10) return;
+      if (!this.practice && this.plan.pack && (this.pack || NIGHTS.packsAt.some(p => Math.abs(p - lands) < SCENT.clearOfPacks))) return;
+      const useless = k => k === 0 && !this.open('ammo') && Math.min(...BOWS.map(s => this.ammo[s][1])) >= FORGE.most, k = [0, 1, 2].filter(k => this.above(k) > 0 && !useless(k)).sort((a, b) => this.above(b) / SCENT.limit[b] - this.above(a) / SCENT.limit[a])[0];
+      if (k != null) { this.scent = { of: k, left: SCENT.warn, side: pick([-1, 1]) }; this.event({ k: 'scent', of: k }); } return;
+    }
+    if (this.above(c.of) <= 0) { this.scent = null; this.scentAt = this.t + SCENT.lostAgain; this.event({ k: 'lostscent', of: c.of }); return; }
+    if ((c.left -= dt) > 0) return; const n = this.scentSize(); if (!this.practice) for (let k = 0; k < n; k++) this.spawn('w', c.side, k * 36);
+    this.scent = null; this.scentAt = this.t + SCENT.again; this.event({ k: 'found', of: c.of, n, side: c.side });
+  }
   rock() {
-    const n = s => this.foes.filter(e => !ENEMIES[e.k].fly && Math.sign(e.x) === s).length + (this.pack?.side === s ? 9 : 0), gap = n(1) - n(-1), quiet = gap ? -Math.sign(gap) : pick([1, -1]);
+    const n = s => this.foes.filter(e => !ENEMIES[e.k].fly && Math.sign(e.x) === s).length + (this.pack?.side === s || this.scent?.side === s ? 9 : 0), gap = n(1) - n(-1), quiet = gap ? -Math.sign(gap) : pick([1, -1]);
     const side = Math.random() < ROCKS.quietSide ? quiet : -quiet; this.rocks.push({ id: this.nextId++, x: side * WOLVES.startsAt, v: side > 0 ? ROCKS.ahead : ROCKS.behind });
   }
   roll(dt) {
@@ -232,7 +247,7 @@ export class World {
     return {
       ph: this.phase, pz: this.paused ? 1 : 0, p: this.practice ? 1 : 0, d: r1(this.dist), hp: this.hp.map(r1), mx: this.most, aim: [this.aim.front, this.aim.back], n: this.night, nt: r1(this.t), st: r1(this.storyT), ar: ALL.map(s => this.arts[s]),
       e: this.foes.map(e => [e.id, e.k, r1(e.x), r1(e.y), r1(e.hp), (e.st === 'bite' || e.st === 'dive' ? 1 : 0) + (e.chill > 0 ? 2 : 0) + (e.got != null ? 4 : 0) + (e.lit ? 8 : 0), ENEMIES[e.k].fly ? 0 : Math.round(e.v * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? .5 : 1))]),
-      l: this.loot.map(l => [l.id, l.k, r1(l.x), l.y, r1(l.t)]), rk: this.rocks.map(r => [r.id, r1(r.x), r.v]), s: this.stash, am: [this.ammo.front, this.ammo.back], fi: this.fires.map(r1), pk: this.pack ? this.pack.side : 0,
+      l: this.loot.map(l => [l.id, l.k, r1(l.x), l.y, r1(l.t)]), rk: this.rocks.map(r => [r.id, r1(r.x), r.v]), s: this.stash, am: [this.ammo.front, this.ammo.back], fi: this.fires.map(r1), pk: this.pack ? this.pack.side : 0, sc: this.scent ? [this.scent.of, r1(this.scent.left), this.scent.side, this.scentSize()] : null,
       dw: this.dwarves.map(d => [d.id, d.trade, d.at, d.slot, r1(Math.max(0, d.busy)), ...d.stars, ...d.xp.map((x, k) => d.stars[k] >= 3 ? 1 : Math.round(x / DWARVES.learn[d.stars[k]] * 100) / 100)]), fg: [r1(this.forge), this.forging], cr: [this.crew.front, this.crew.back].map(Math.round), dn: [r1(this.down.front), r1(this.down.back)],
       bo: [r1(this.haste), r1(this.frost), r1(this.ward), r1(this.swift)], fk: this.fork ? [this.fork.id, this.fork.lit ? 1 : 0, this.fork.solved ? 1 : 0, r1(T.choiceAt - this.t)] : null, rd: [this.road, r1(this.roadT)], ru: this.runes, ch: this.charges,
       rs: this.phase === 'rest' ? { t: Math.ceil(this.restT), of: ALL.map(s => this.offers[s]), got: ALL.map(s => this.chosen[s] ?? -1), job: ALL.map(s => this.jobs[s] ?? -1) } : null, over: this.over, ev: this.events.map(({ at, ...e }) => e), seats,

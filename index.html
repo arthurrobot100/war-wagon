@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=13","./artifacts.js":"./artifacts.js?v=13","./connect.js":"./connect.js?v=13","./world.js":"./world.js?v=13","./view.js":"./view.js?v=13","./roof.js":"./roof.js?v=13","./inside.js":"./inside.js?v=13","./looks.js":"./looks.js?v=13","./story.js":"./story.js?v=13","./sounds.js":"./sounds.js?v=13","./bench-dwarves.js":"./bench-dwarves.js?v=13","./bench-potions.js":"./bench-potions.js?v=13","./bench-runes.js":"./bench-runes.js?v=13"}}
+{"imports":{"./rules.js":"./rules.js?v=14","./artifacts.js":"./artifacts.js?v=14","./connect.js":"./connect.js?v=14","./world.js":"./world.js?v=14","./view.js":"./view.js?v=14","./roof.js":"./roof.js?v=14","./inside.js":"./inside.js?v=14","./looks.js":"./looks.js?v=14","./story.js":"./story.js?v=14","./sounds.js":"./sounds.js?v=14","./bench-dwarves.js":"./bench-dwarves.js?v=14","./bench-potions.js":"./bench-potions.js?v=14","./bench-runes.js":"./bench-runes.js?v=14"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -40,7 +40,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 #bar{position:relative}#game{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;background:var(--ink);user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #bar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px 12px;background:var(--ink);font-size:15px}
 #bar b.code{font-size:22px;letter-spacing:.12em;color:var(--lamp);user-select:text;-webkit-user-select:text}
-#when{background:#3f2d55;border-radius:9px;padding:3px 11px;font-size:16px;white-space:nowrap}#when.fork{background:#c93a3a}#who{display:flex;gap:4px 16px;flex-wrap:wrap;flex:1}#who span{display:flex;align-items:center;gap:6px}#who i{width:11px;height:11px;border-radius:50%;background:var(--c)}#who .off{color:var(--soft)}#who .off i{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+#when{background:#3f2d55;border-radius:9px;padding:3px 11px;font-size:16px;white-space:nowrap}#when.fork{background:#c93a3a}#when.rough{background:#7a1f22}#when.safe{background:#2f7a45}#who{display:flex;gap:4px 16px;flex-wrap:wrap;flex:1}#who span{display:flex;align-items:center;gap:6px}#who i{width:11px;height:11px;border-radius:50%;background:var(--c)}#who .off{color:var(--soft)}#who .off i{background:none;box-shadow:inset 0 0 0 2px var(--c)}
 #bar button{min-height:44px;padding:6px 14px;font-size:15px}
 #roof{flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair}
 #quiet{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--lamp);border-radius:12px;padding:14px 20px;text-align:center;width:max-content;max-width:88vw;z-index:5}
@@ -83,7 +83,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 #runebuy{opacity:.55}#runebuy.ready{opacity:1;background:#5a3f94}
 #runeother{background:#3f2d55}#runeother.hot{background:#c93a3a;color:#fff}#how{position:absolute;inset:0;z-index:2;background:var(--panel);overflow:auto;padding:8px 14px;align-content:start!important;gap:9px!important;font-size:16px}#how h3{margin:0;font-size:20px}.eg{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.eg b{width:42px;font-size:18px}.eg i{width:30px;height:30px;border-radius:5px;background:#d8d2e0;color:#6d5f7d;font-style:normal;font-weight:700;display:grid;place-items:center}.eg .y{background:var(--lamp)}.eg span{margin-left:8px;color:var(--soft)}
 #runewait{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;font-size:20px;padding:0 20px}#light.ready{background:var(--go);color:#fff}#spellbook{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}#spellbook button{opacity:.6;padding:12px 8px}#spellbook .ready{opacity:1;background:#5a3f94}#spellbook b{display:block;font-size:19px}#spellbook small{display:block;font-weight:500;font-size:14px;margin-top:4px}
-.stash{display:flex;gap:18px;margin-left:auto;font-weight:700}.stash span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}.stash small{font-weight:500;color:var(--soft);font-size:14px}
+.stash .full b{color:#ffb14d}.stash .scent{background:#c8342b;border-radius:8px;padding:2px 8px;margin:-2px 0}.stash .scent b,.stash .scent small{color:#fff}#say.scent{background:#c8342b;color:#fff;font-weight:700}#say.scent .stash small{color:#fff}.stash{display:flex;gap:18px;margin-left:auto;font-weight:700}.stash span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}.stash small{font-weight:500;color:var(--soft);font-size:14px}
 #say{display:flex;gap:4px 16px;flex-wrap:wrap;min-height:34px;align-items:center;padding:4px 14px;background:var(--panel);font-size:16px}#hint{color:var(--lamp)}
 #room{width:100%;height:100%;border-radius:12px;display:block}
 @media(max-height:620px){.sign .about{display:none}.slot svg{width:clamp(30px,5vw,64px)}}
@@ -158,7 +158,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 </div>
 
 <script type="module">
-import { NET, SEATS, PARTS, NIGHTS, REST, ENEMIES, VERSION } from './rules.js';
+import { NET, SEATS, PARTS, NIGHTS, REST, ENEMIES, LOOT, VERSION } from './rules.js';
 import { host, join, newCode, cleanCode, randomId, ticker } from './connect.js';
 import { World, emptyInput, endText, nextCount } from './world.js';
 import { View } from './view.js';
@@ -269,7 +269,7 @@ window.visualViewport?.addEventListener('resize', snapBack); setInterval(snapBac
 let screen = '', storyPanel = -1;
 function stage() {
   const v = game.view, p = v.phase, hosting = !!game.world;
-  const w = p === 'ride' ? `${v.practice ? 'Practice' : `Night ${v.night} of ${NIGHTS.list.length}`}  ·  ${v.boss ? 'Defeat him' : v.left > 0 ? `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} left` : 'Hold on'}${v.fork && !v.fork.solved ? `  ·  Fork in ${Math.max(0, Math.ceil(v.fork.left))}s` : ''}` : p === 'rest' ? v.practice ? 'Practice camp' : `Night ${v.night} survived` : ''; $('when').hidden = !w; if ($('when').textContent !== w) $('when').textContent = w; $('when').classList.toggle('fork', p === 'ride' && !!v.fork && !v.fork.solved);
+  const w = p === 'ride' ? `${v.practice ? 'Practice' : `Night ${v.night} of ${NIGHTS.list.length}`}  ·  ${v.boss ? 'Defeat him' : v.left > 0 ? `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} left` : 'Hold on'}${v.fork && !v.fork.solved ? `  ·  Fork in ${Math.max(0, Math.ceil(v.fork.left))}s` : v.way ? `  ·  ${v.way === 2 ? 'Rough' : 'Safe'} road ${Math.max(0, Math.ceil(v.wayT))}s` : ''}` : p === 'rest' ? v.practice ? 'Practice camp' : `Night ${v.night} survived` : ''; $('when').hidden = !w; if ($('when').textContent !== w) $('when').textContent = w; $('when').classList.toggle('fork', p === 'ride' && !!v.fork && !v.fork.solved); $('when').classList.toggle('rough', p === 'ride' && v.way === 2); $('when').classList.toggle('safe', p === 'ride' && v.way === 1);
   if (p !== screen) {
     screen = p; const riding = p === 'ride' || p === 'over', keeper = game.seat === 'inside'; storyPanel = -1;
     $('inside').hidden = !(riding && keeper); $('roof').hidden = riding && keeper; $('hud').hidden = !(riding && !keeper); $('hud').style.justifyContent = game.seat === 'back' ? 'flex-end' : 'flex-start';
@@ -287,7 +287,7 @@ function stage() {
   const show = p === 'ride' && v.banner > 0; $('banner').hidden = !show;
   if (show) { $('banner').querySelector('h2').textContent = v.practice ? 'Practice' : `Night ${v.night}`; const n = NIGHTS.list[v.night - 1]; $('banner').querySelector('p').textContent = v.practice ? 'No wolves. Try everything' : n ? `${n.name}. ${n.fresh}.` : ''; }
   const boss = p === 'ride' ? v.boss : null; $('bossbar').hidden = !boss || (game.seat === 'inside' && !game.keeper?.peeking); if (boss) $('bossbar').querySelector('u').style.width = Math.max(0, boss.hp / ENEMIES.v.health * 100) + '%';
-  const alarm = p === 'ride' && v.pack && game.seat !== 'inside' ? `A pack is coming at the ${v.pack > 0 ? 'front' : 'back'}!` : ''; $('alarm').hidden = !alarm; if (alarm) { $('alarm').textContent = alarm; $('alarm').style.cssText = v.pack > 0 ? 'right:4%' : 'left:4%'; }
+  const c = v.scent, from = v.pack || c?.side || 0, alarm = p === 'ride' && from && game.seat !== 'inside' && !(c && !v.pack && v.practice) ? v.pack ? `A pack is coming at the ${from > 0 ? 'front' : 'back'}!` : `Too ${c.of ? 'many' : 'much'} ${LOOT[c.of]}! ${c.size} wolves at the ${from > 0 ? 'front' : 'back'} in ${c.left}s` : ''; $('alarm').hidden = !alarm; if (alarm) { $('alarm').textContent = alarm; $('alarm').style.cssText = from > 0 ? 'right:4%' : 'left:4%'; }
 }
 /* the camp between nights */
 let restKey = '';
@@ -317,7 +317,7 @@ function hear() {
   const v = game.view, me = game.seat;
   for (const e of v.news.splice(0)) {
     if (e.k === 'bump') play('rock'); else if (e.k === 'bite') e.kind === 'b' ? play('bat', 0) : play('bite', e.part ? 150 : -150, e.kind === 'd'); else if (e.k === 'down') { if (e.d === 'b') play('bat', e.x); else if (e.d === 'i') play('hiss'); else play('down', e.x, e.d === 'd'); }
-    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play('bolts'); else if (['fire', 'cleared', 'out', 'steal', 'boss', 'claw', 'chose'].includes(e.k)) play(e.k); else if (e.k === 'pack') play('pack', e.side); else if (e.k === 'cast') play('cast', e.which); else if (e.k === 'charged') play('solved'); else if (e.k === 'call') play('bat', 0); else if (e.k === 'pour') play('potion'); else if (e.k === 'fork') play('fork'); else if (e.k === 'solved' && me !== 'inside') play('solved'); else if (e.k === 'star') play('ready'); else if (e.k === 'fell') play('fell'); else if (e.k === 'up') play('up'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
+    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play('bolts'); else if (['fire', 'cleared', 'out', 'steal', 'boss', 'claw', 'chose'].includes(e.k)) play(e.k); else if (e.k === 'pack') play('pack', e.side); else if (e.k === 'scent') play('pack', 0); else if (e.k === 'lostscent') play('ready'); else if (e.k === 'cast') play('cast', e.which); else if (e.k === 'charged') play('solved'); else if (e.k === 'call') play('bat', 0); else if (e.k === 'pour') play('potion'); else if (e.k === 'fork') play('fork'); else if (e.k === 'solved' && me !== 'inside') play('solved'); else if (e.k === 'star') play('ready'); else if (e.k === 'fell') play('fell'); else if (e.k === 'up') play('up'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
     game.keeper?.news(e);
   }
   for (const [x, sharp] of v.heard.splice(0)) play('shoot', x, sharp);

@@ -1,14 +1,15 @@
 // The view from outside: what the two crossbows see, and what Peek shows.
 // The front sees further ahead and the back sees further behind, so they have to call things out.
 import { BOW, BREW, HOOK } from './rules.js';
-import { forest, weather, wagon, foe, gem, boulder, bits, fit } from './looks.js';
+import { forest, roadside, weather, wagon, foe, gem, boulder, bits, fit } from './looks.js';
 
 const place = (w, h, seat) => ({ s: Math.min(w / (seat === 'inside' ? 720 : 540), h / 300), cx: w * (seat === 'front' ? .32 : seat === 'back' ? .68 : .5), ground: h * .82 });
 
 export function drawRoof(cv, view, seat) {
   const [g, w, h] = fit(cv); if (!w || !h) return;
   const { s, cx, ground } = place(w, h, seat);
-  forest(g, w, h, s, cx, ground, view.dist, view.night, view.clock);
+  forest(g, w, h, s, cx, ground, view.dist, view.night, view.clock); roadside(g, w, h, s, cx, ground, view.dist, view.wayLook, view.wayMix, view.clock);
+  if (view.frostMix > 0) { g.save(); g.globalAlpha = view.frostMix; const f = g.createLinearGradient(0, h * .3, 0, h); f.addColorStop(0, '#a9e2ff00'); f.addColorStop(1, '#a9e2ff99'); g.fillStyle = f; g.fillRect(0, 0, w, h); g.restore(); }
   const jolt = Math.abs(Math.sin(view.jolt * 9)) * view.jolt * 9 * s;
   g.save(); g.translate(cx, ground + 16 * s); g.scale(s, s);
   for (const f of view.fallen) foe(g, f, true);
@@ -17,7 +18,7 @@ export function drawRoof(cv, view, seat) {
   for (const r of view.rocks) { boulder(g, r.x, 16, (r.x > 0 ? 0 : 1) * r.x / 17 + r.id, 1); if (seat !== 'inside' && Math.sin(view.clock * 9) > -.2) { g.strokeStyle = '#ffd77a'; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(r.x, -16, 28, 0, 7); g.stroke(); g.setLineDash([]); } }
   for (const f of view.flung) boulder(g, f.x, f.y, f.a, 1);
   for (const l of view.loot) if (l.t > 2 || Math.sin(view.clock * 16) > -.3) gem(g, l.k, l.x, -l.y - Math.sin(view.clock * 4 + l.id) * 4, 1.15);
-  bits(g, view); g.restore(); weather(g, w, h, view.night, view.dist, view.clock, view.flash);
+  bits(g, view); const shout = view.shout; if (shout) { g.globalAlpha = Math.min(1, shout.t * 1.5); g.font = '800 21px system-ui, sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#1a1526'; const y = -196 - (3 - shout.t) * 4; g.strokeText(shout.text, 0, y); g.fillStyle = shout.c; g.fillText(shout.text, 0, y); g.globalAlpha = 1; } g.restore(); weather(g, w, h, view.night, view.dist, view.clock, view.flash);
 }
 
 /* Mouse or finger: move to aim, press to fire (hold to keep firing).

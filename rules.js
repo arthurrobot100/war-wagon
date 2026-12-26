@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 13;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 14;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -20,7 +20,7 @@ export const NIGHTS = {
   packWarn: 8,            // seconds of warning before a pack
   list: [
     { name: 'The forest edge',   fresh: 'Wolves hunt from both ends',                         every: 5.8, mix: { w: 1 }, pack: 0 },
-    { name: 'Bat hollow',        fresh: 'Bats dive at the middle. Either crossbow can hit them', every: 3.9, mix: { w: .68, b: .28, d: .04 }, pack: 3 },
+    { name: 'Bat hollow',        fresh: 'Bats dive at the middle, and packs can smell a big stash', every: 3.9, mix: { w: .68, b: .28, d: .04 }, pack: 3 },
     { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.9, mix: { w: .65, b: .25, d: .10 }, pack: 5 },
     { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 2.25, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 7 },
     { name: 'The storm road',    fresh: 'Armoured wolves shrug off basic bolts. The forge can make new kinds', every: 1.75, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 9 },
@@ -29,6 +29,10 @@ export const NIGHTS = {
   ],
   packsAt: [48, 100],     // seconds into the night
 };
+/* Hoarding draws wolves. Carry more than this of anything and a pack picks up the scent. There is time to spend:
+   everything spent is one wolf fewer, and getting back down to the limit loses the pack altogether. */
+export const SCENT = { night: 2, limit: [10, 10, 5], warn: 25, least: 2, most: 8, firstAt: 10, clearOfPacks: 10, again: 35, lostAgain: 12 };   // limit: silver, herbs, moonstones
+
 export const UNLOCK = { forks: 3, steal: 4, fire: 4, ammo: 5, spells: 6, boss: 7 };   // the night each thing begins
 
 export const ENEMIES = {

@@ -1,5 +1,5 @@
 // Drawings. Nothing here changes the game.
-import { SEATS } from './rules.js';
+import { SEATS, ENEMIES } from './rules.js';
 
 export const INK = '#1a1526';
 export const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -32,6 +32,21 @@ export function forest(g, w, h, s, cx, ground, dist, night = 1, clock = 0) {
   box(g, S.grass, 0, ground - 14 * s, w, h); box(g, S.road, 0, ground - 5 * s, w, h);
   const from = Math.floor((dist - cx / s) / 70) - 1, to = Math.ceil((dist + (w - cx) / s) / 70) + 1;
   for (let i = from; i <= to; i++) { const x = cx + (i * 70 + rnd(i) * 40 - dist) * s; box(g, S.stone, x, ground + (10 + rnd(i + 5) * 34) * s, (18 + rnd(i + 2) * 22) * s, 5 * s, 3 * s); if (i % 12 === 0) { line(g, '#8a6a42', 5 * s, x, ground - 8 * s, x, ground - 48 * s); dot(g, '#ffd77a33', x, ground - 54 * s, 24 * s); dot(g, '#ffd77a', x, ground - 54 * s, 6 * s); } }
+}
+/* After a fork, everyone can see which road they are on. Rough: blood-red ground, thorns and ruts. Safe: a golden road lined with lanterns. k fades it in and out. */
+export function roadside(g, w, h, s, cx, ground, dist, way, k, clock) {
+  if (!(k > 0) || !way) return; const rough = way === 2; g.save(); g.globalAlpha = k;
+  const haze = g.createLinearGradient(0, 0, 0, ground); haze.addColorStop(0, rough ? '#8a122000' : '#ffd77a00'); haze.addColorStop(1, rough ? '#a81a2a88' : '#ffd77a3d'); g.fillStyle = haze; g.fillRect(0, 0, w, ground);
+  box(g, rough ? '#3a1118' : '#5f8a3c', 0, ground - 14 * s, w, h); box(g, rough ? '#5e2622' : '#b8935a', 0, ground - 5 * s, w, h);
+  const each = (gap, f) => { const from = Math.floor((dist - cx / s) / gap) - 1, to = Math.ceil((dist + (w - cx) / s) / gap) + 1; for (let i = from; i <= to; i++) f(cx + (i * gap + rnd(i + gap) * gap * .4 - dist) * s, i); };
+  if (rough) {
+    each(46, (x, i) => { const y = ground + (6 + rnd(i + 5) * 38) * s, r = (16 + rnd(i + 2) * 26) * s; g.fillStyle = '#2f0f12'; g.beginPath(); g.ellipse(x, y, r, 4 * s, 0, 0, 7); g.fill(); line(g, '#8a4236', 1.5 * s, x - r * .8, y + 4 * s, x + r * .8, y + 4 * s); });
+    each(118, (x, i) => { const y = ground - 8 * s, t = (34 + rnd(i) * 26) * s, d = rnd(i + 3) < .5 ? -1 : 1; line(g, '#1d070c', 6 * s, x, y, x + d * t * .25, y - t * .6, x + d * t * .1, y - t); line(g, '#1d070c', 3.5 * s, x + d * t * .2, y - t * .5, x + d * t * .62, y - t * .85); line(g, '#1d070c', 3 * s, x + d * t * .12, y - t * .75, x - d * t * .3, y - t * 1.02); });
+  } else {
+    each(38, (x, i) => box(g, i % 2 ? '#cfae76' : '#a07d48', x, ground + (8 + rnd(i + 5) * 34) * s, (20 + rnd(i + 2) * 12) * s, 6 * s, 3 * s));
+    each(125, (x, i) => { line(g, '#7a5a34', 5 * s, x, ground - 8 * s, x, ground - 50 * s); dot(g, '#ffd77a40', x, ground - 56 * s, (26 + Math.sin(clock * 5 + i) * 2) * s); dot(g, '#fff0b8', x, ground - 56 * s, 7 * s); });
+  }
+  g.restore();
 }
 /* Rain, snow and embers, in front of everything. */
 export function weather(g, w, h, night, dist, clock, flash) {
@@ -71,6 +86,12 @@ export function wagon(g, v) {
     dot(g, '#d9d9d9', x, -22, 4.5);
   }
   crossbow(g, 1, v.aim.front, SEATS.front.colour, v.seats.front?.on, v.load?.[0] || 0); crossbow(g, -1, v.aim.back, SEATS.back.colour, v.seats.back?.on, v.load?.[1] || 0);
+  if (v.haste > 0) for (const s of [1, -1]) { dot(g, `rgba(255,215,122,${.28 + Math.sin(v.clock * 14) * .1})`, s * 96, -142, 40); for (let i = 0; i < 4; i++) { const k = (v.clock * 3 + i / 4) % 1; line(g, `rgba(255,240,190,${1 - k})`, 3, s * (70 - k * 34), -160 + i * 11, s * (52 - k * 34), -160 + i * 11); } }
+  if (v.swift > 0) {      // the workshop is going flat out: a blazing window, flying sparks and chimney smoke
+    dot(g, `rgba(255,170,60,${.35 + Math.sin(v.clock * 22) * .15})`, 0, -74, 46); box(g, '#fff2c0', -13, -87, 26, 26, 2); const arm = Math.sin(v.clock * 30) * 7; line(g, INK, 4, -7, -62, arm, -76); box(g, INK, arm - 6, -82, 12, 7, 2);
+    for (let i = 0; i < 12; i++) { const k = (v.clock * 1.6 + rnd(i)) % 1, a = rnd(i + 20) * 6.28; dot(g, i % 2 ? '#ffe08a' : '#ff9a3a', Math.cos(a) * 72 * k, -74 - Math.sin(a) * 48 * k + 34 * k * k, 3.6 * (1 - k)); }
+    for (let i = 0; i < 5; i++) { const k = (v.clock * .7 + i / 5) % 1; dot(g, `rgba(225,215,230,${.5 * (1 - k)})`, -k * 60 + Math.sin(i * 9) * 6, -134 - k * 74, 7 + k * 14); }
+  }
   (v.fires || []).forEach((f, i) => { if (f > 0) flames(g, -73.4 + i * 73.4, -52, f / 9, v.clock + i); });
   if (v.ward > 0) { g.globalAlpha = .22 + Math.sin(v.clock * 6) * .06; g.fillStyle = '#9fd4ff'; g.beginPath(); g.ellipse(0, -80, 168, 118, 0, 0, 7); g.fill(); g.globalAlpha = .9; g.strokeStyle = '#dff1ff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
 }
@@ -97,11 +118,16 @@ export function boulder(g, x, y, turn, s = 1) {
   g.save(); g.translate(x, -y); g.scale(s, s); g.rotate(turn); const p = [-19, 5, -15, -11, -3, -18, 12, -14, 19, -1, 14, 12, 1, 18, -13, 15]; poly(g, INK, ...p.map(v => v * 1.17)); poly(g, '#8f8a96', ...p); poly(g, '#aca7b3', -15, -11, -3, -18, 12, -14, 3, -5, -9, -2); poly(g, '#6e6975', 14, 12, 1, 18, -13, 15, -2, 8); line(g, '#5d5864', 2, 3, -5, 8, 3, 5, 10); g.restore();
 }
 /* Any enemy. Ground ones stand on the road and face the wagon. */
-export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); }
+export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); if (e.cold && !fallen) ice(g, e); }
+/* anything slowed by frost, from a bolt or a potion, wears ice */
+function ice(g, e) {
+  const big = e.k === 'v' ? 2.6 : e.k === 'd' ? 1.7 : e.k === 'b' || e.k === 'i' ? .8 : 1, y = -e.y - (ENEMIES[e.k].fly ? 0 : 20 * big); dot(g, '#a9e2ff33', e.x, y, 34 * big);
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.id, r = (17 + (i % 2) * 9) * big, x = e.x + Math.cos(a) * r, q = y + Math.sin(a) * r * .7, k = 5 * Math.sqrt(big); for (let j = 0; j < 3; j++) { const b = j * Math.PI / 3 + e.step * .1; line(g, '#f2fbff', 1.8, x - Math.cos(b) * k, q - Math.sin(b) * k, x + Math.cos(b) * k, q + Math.sin(b) * k); } }
+}
 function bar(g, x, y, l, part) { box(g, INK, x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', x - l / 2, y, l * Math.max(0, part), 4, 2); }
 function bat(g, e) {
   if (e.lit) { const x = e.x, t = -e.y + 14, k = Math.sin(e.step * 1.3) * 4; dot(g, '#ff8a2a2e', x, t, 34); poly(g, '#ff7a1f', x - 13, t - 8, x - 9, t + 16 + k, x - 3, t + 8, x + 1, t + 27 - k, x + 6, t + 9, x + 11, t + 17 + k, x + 13, t - 8); poly(g, '#ffe08a', x - 6, t - 6, x - 2, t + 9, x + 1, t + 14 - k, x + 7, t - 6); }
-  const f = Math.sin(e.step * 1.7) * 13, c = e.flash > 0 ? '#fff' : e.carrying ? '#8a6a2e' : '#6b3a5a', y = -e.y; const wing = (d, k) => poly(g, d, e.x, y - 4 * k, e.x - 14, y - 12 - f * .4, e.x - 36, y - 8 - f, e.x - 27, y + 3 - f * .4, e.x - 15, y + 6, e.x, y + 13 * k, e.x + 15, y + 6, e.x + 27, y + 3 - f * .4, e.x + 36, y - 8 - f, e.x + 14, y - 12 - f * .4);
+  const f = Math.sin(e.step * 1.7) * 13, c = e.flash > 0 ? '#fff' : e.cold ? '#5fb0e6' : e.carrying ? '#8a6a2e' : '#6b3a5a', y = -e.y; const wing = (d, k) => poly(g, d, e.x, y - 4 * k, e.x - 14, y - 12 - f * .4, e.x - 36, y - 8 - f, e.x - 27, y + 3 - f * .4, e.x - 15, y + 6, e.x, y + 13 * k, e.x + 15, y + 6, e.x + 27, y + 3 - f * .4, e.x + 36, y - 8 - f, e.x + 14, y - 12 - f * .4);
   g.lineJoin = 'round'; wing(INK, 1.4); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); wing(c, 1); dot(g, c, e.x, y - 2, 9); poly(g, c, e.x - 8, y - 8, e.x - 6, y - 17, e.x - 1, y - 10); poly(g, c, e.x + 8, y - 8, e.x + 6, y - 17, e.x + 1, y - 10); dot(g, '#ffd23e', e.x - 3.5, y - 4, 2.2); dot(g, '#ffd23e', e.x + 3.5, y - 4, 2.2); if (e.carrying) dot(g, '#ffe9a0', e.x, y + 15, 6); if (e.cold) dot(g, '#a9e2ff55', e.x, y, 20);
 }
 function wisp(g, e) { const y = -e.y + Math.sin(e.step * .5) * 5, r = 11 + Math.sin(e.step) * 1.5; dot(g, '#ff7a2a22', e.x, y, r * 3.2); dot(g, '#ff8a2a55', e.x, y, r * 1.9); poly(g, '#ff7a1f', e.x - r, y + 2, e.x - r * .3, y - r * 2.3, e.x + r * .2, y - r * 1.1, e.x + r * .7, y - r * 1.8, e.x + r, y + 2); dot(g, e.flash > 0 ? '#fff' : '#ff7a1f', e.x, y + 2, r); dot(g, '#ffe08a', e.x, y + 4, r * .6); dot(g, INK, e.x - 3.5, y + 2, 1.9); dot(g, INK, e.x + 3.5, y + 2, 1.9); }
@@ -114,7 +140,7 @@ function lord(g, e) {
 }
 /* A wolf at x, feet on the road, facing the wagon. */
 function wolf(g, w, fallen) {
-  const big = w.k === 'd', arm = w.k === 'a', s = big ? 1.55 : arm ? 1.12 : 1, face = w.x > 0 ? -1 : 1, body = w.flash > 0 ? '#ffffff' : big ? '#4a3a4e' : w.cold ? '#7f9cb8' : '#77727f', dark = big ? '#33273a' : '#5a5562';
+  const big = w.k === 'd', arm = w.k === 'a', s = big ? 1.55 : arm ? 1.12 : 1, face = w.x > 0 ? -1 : 1, body = w.flash > 0 ? '#ffffff' : w.cold ? big ? '#4f8fc4' : '#7cc4f0' : big ? '#4a3a4e' : '#77727f', dark = w.cold ? big ? '#33689a' : '#4d93c4' : big ? '#33273a' : '#5a5562';
   g.save(); g.translate(w.x + face * (w.lunge || 0) * 24, -(w.lunge || 0) * 10); g.scale(face * s, s); if (fallen) { g.globalAlpha = Math.min(1, w.t * 1.5); g.translate(0, -8); g.rotate((1.1 - w.t) * -2.4); }
   const run = fallen ? 0 : w.biting ? Math.sin(w.step * .4) * .15 : 1, a = Math.sin(w.step || 0) * run, b = Math.cos(w.step || 0) * run;
   for (const [x, k, c] of [[-20, a, dark], [16, b, dark], [-14, -a, body], [21, -b, body]]) { line(g, INK, 9, x, -18, x + k * 11, -2 + Math.min(0, k) * 4); line(g, c, 5.5, x, -18, x + k * 11, -2 + Math.min(0, k) * 4); }

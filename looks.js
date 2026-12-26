@@ -92,6 +92,10 @@ export function gem(g, k, x, y, s = 1) {
   else if (k === 1) { line(g, '#3f8f4c', 3 * s, x, y + 11 * s, x, y - 2 * s); for (const a of [-1, 0, 1]) { g.save(); g.translate(x, y - 1 * s); g.rotate(a * .9); g.fillStyle = '#7be08a'; g.beginPath(); g.ellipse(0, -7 * s, 4 * s, 7.5 * s, 0, 0, 7); g.fill(); g.restore(); } }
   else { poly(g, INK, x, y - 13 * s, x + 11 * s, y - 2 * s, x, y + 13 * s, x - 11 * s, y - 2 * s); poly(g, '#b7a4ff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y + 10 * s, x - 8 * s, y - 2 * s); poly(g, '#e6deff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y); }
 }
+/* A rock on the road, turning as it comes. */
+export function boulder(g, x, y, turn, s = 1) {
+  g.save(); g.translate(x, -y); g.scale(s, s); g.rotate(turn); const p = [-19, 5, -15, -11, -3, -18, 12, -14, 19, -1, 14, 12, 1, 18, -13, 15]; poly(g, INK, ...p.map(v => v * 1.17)); poly(g, '#8f8a96', ...p); poly(g, '#aca7b3', -15, -11, -3, -18, 12, -14, 3, -5, -9, -2); poly(g, '#6e6975', 14, 12, 1, 18, -13, 15, -2, 8); line(g, '#5d5864', 2, 3, -5, 8, 3, 5, 10); g.restore();
+}
 /* Any enemy. Ground ones stand on the road and face the wagon. */
 export function foe(g, e, fallen) { if (e.k === 'b') bat(g, e); else if (e.k === 'i') wisp(g, e); else if (e.k === 'v') lord(g, e); else wolf(g, e, fallen); }
 function bar(g, x, y, l, part) { box(g, INK, x - l / 2 - 2, y - 2, l + 4, 8, 3); box(g, '#ff7a6e', x - l / 2, y, l * Math.max(0, part), 4, 2); }

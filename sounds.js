@@ -39,6 +39,7 @@ const S = {
   down: (x, big) => { tone(vary(big ? 380 : 720), big ? 120 : 260, big ? .55 : .3, .22, 'sawtooth', side(x)); },
   bite: (x, big) => { tone(vary(big ? 75 : 120), 50, .3, .35, 'sawtooth', side(x)); burst(big ? 500 : 1100, .16, .4, side(x)); },
   rock: () => { tone(95, 38, .4, .7, 'sine', 0, master); burst(260, .3, .55, 0, master); },
+  cleared: () => { tone(150, 320, .18, .3, 'triangle', 0, master); burst(700, .12, .35, 0, master); },
   hammer: () => { tone(vary(900), 620, .06, .16, 'square', 0, master); burst(2600, .04, .18, 0, master); },
   grab: k => [[880, 1320], [660, 880], [990, 1660]][k].forEach((f, i) => tone(f, f, .22, .16, 'sine', 0, master, i * .07)),
   bolts: () => [0, .16, .32].forEach(w => { tone(1450, 1380, .3, .14, 'triangle', 0, master, w); burst(4000, .04, .2, 0, master, w); }),

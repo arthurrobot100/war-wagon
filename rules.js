@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 9;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 10;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -24,7 +24,7 @@ export const NIGHTS = {
     { name: 'The parting ways',  fresh: 'The road forks. Runes find the safe way',            every: 2.9, mix: { w: .65, b: .25, d: .10 }, pack: 5 },
     { name: 'The burning wood',  fresh: 'Wisps start fires, and bats steal loot',             every: 2.25, mix: { w: .48, b: .22, d: .10, i: .20 }, pack: 7 },
     { name: 'The storm road',    fresh: 'Armoured wolves shrug off basic bolts. The forge can make new kinds', every: 1.75, mix: { w: .36, b: .20, d: .12, i: .14, a: .18 }, pack: 9 },
-    { name: 'The frozen pass',   fresh: 'Moonstones can now cast spells',                     every: 1.4, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 11 },
+    { name: 'The frozen pass',   fresh: 'Moonstones can charge spells, to cast when you need them',                     every: 1.4, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 11 },
     { name: 'The castle gate',   fresh: 'The vampire lord is waiting',                        every: 1.15, mix: { w: .36, b: .18, d: .14, i: .12, a: .20 }, pack: 10 },
   ],
   packsAt: [48, 100],     // seconds into the night
@@ -41,7 +41,8 @@ export const ENEMIES = {
 };
 export const WOLVES = { startsAt: 440, bitesAt: 140 };
 
-export const ROCKS = { firstAfter: 18, minGap: 16, maxGap: 27, damage: 8, middleChance: .5, lantern: .12, lanternLater: .45 };
+/* Rocks can be seen coming. Only the hook clears them. They favour whichever side has fewer enemies, so the quiet shooter has a job. */
+export const ROCKS = { firstAfter: 12, minGap: 8, maxGap: 14, damage: 10, middleChance: .4, quietSide: .8, ahead: 112, behind: 84, hitsAt: 138, lantern: .12, lanternLater: .4 };
 
 /* Any bite can start a fire. These are chances for each bite; a part below half health catches twice as easily. */
 export const SPARKS = { w: .015, d: .015, a: .025, b: .03, flaming: .45, flamingBats: .35, damaged: 2 };   // flamingBats: how many bats carry a flame

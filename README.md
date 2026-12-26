@@ -13,13 +13,13 @@ Each of the seven nights adds something: wolves, bats, forks in the road, fires,
 3. The other two type the code, pick **Back crossbow** or **Inside the wagon**, and press **Join**.
 4. When everyone is at the camp, the host presses **Set off**.
 
-**Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. Press 1 to 4, or click the panel, to change bolts.
+**Crossbows:** move the mouse or a finger to aim, and press to fire. You can aim up and over the roof, so either crossbow can hit bats. Right-click, or press right on glowing loot, to throw the hook and pull it aboard. The hook also clears rocks off the road before they hit the wagon. Press 1 to 4, or click the panel, to change bolts.
 
 **Inside:** tap a damaged part of the wagon to repair it, or a burning one to put it out. **Peek** looks outside. There are three workbenches, one open at a time:
 
 - **Dwarves:** move them between the forge (turns silver into sharp bolts), the healer (keeps the shooters on their feet) and repairs. The numbers on each dwarf show how good they are at each job, from 1 to 3, and dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
-- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 6, the same puzzles cast spells.
+- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 6, the same puzzles charge spells. Each spell holds one charge until it is cast.
 
 **Practise inside the wagon** needs only one screen. There are no wolves, and loot arrives by itself.
 

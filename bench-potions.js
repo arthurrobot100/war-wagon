@@ -45,7 +45,10 @@ export function potionsBench(root, input) {
   cv.onpointermove = e => { if (!from || busy > 0) return; const p = cell(e); if (p && (p[0] !== from[0] || p[1] !== from[1])) { const f = from; from = null; trySwap(f, p); } };
   cv.onpointerup = cv.onpointercancel = () => { from = null; };
   pours.forEach((b, i) => b.onclick = () => { if (charge < need() || !view || view.stash[1] < BREW.herbs) { play('no'); return; } charge = 0; input.brew[i]++; });
+  const fresh = root.querySelector('#reshuffle'); let paidAt = -999;
+  fresh.onclick = () => { if (!view || busy > 0) return; if (view.stash[2] < 1 || performance.now() - paidAt < 400) { play('no'); return; } paidAt = performance.now(); input.buys++; picked = null; chain = 0; deal(); busy = .3; next = null; play('grab', 2); };   // the bar keeps what it had
   return {
+    get board() { return grid.map(r => r.map(q => q.k)); }, get canMove() { return canMove(); },
     draw(v) {
       view = v; const t = performance.now(), dt = Math.min(.05, (t - last) / 1000); last = t; if (busy > 0 && (busy -= dt) <= 0) { const f = next; next = null; f?.(); }
       const [g, w, h] = fit(cv); if (!w || !h) return; const s = Math.min(w / COLS, h / ROWS), ox = (w - s * COLS) / 2, oy = (h - s * ROWS) / 2; geo = { s, x: ox, y: oy }; g.clearRect(0, 0, w, h); g.save(); g.beginPath(); g.rect(ox, oy, s * COLS, s * ROWS); g.clip();
@@ -53,8 +56,8 @@ export function potionsBench(root, input) {
       if (picked) box(g, '#7a62a0', ox + picked[1] * s + 2, oy + picked[0] * s + 2, s - 4, s - 4, 8);
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const q = grid[r][c], e = Math.min(1, dt * 17); q.x += (c - q.x) * e; q.y += (r - q.y) * e; if (q.out) q.out = Math.max(.01, q.out - dt * 6); gemShape(g, q.k, ox + (q.x + .5) * s, oy + (q.y + .5) * s, s * .33 * (q.out || 1)); }
       g.restore();
-      const full = charge >= need(), herbs = v.stash[1] >= BREW.herbs; bar.style.width = charge / need() * 100 + '%'; const l = full ? herbs ? 'Ready: choose a potion' : `Ready, but needs ${BREW.herbs} herbs` : `${charge} of ${need()} gems`; if (label.textContent !== l) label.textContent = l; pours.forEach(b => b.classList.toggle('ready', full && herbs));
+      const full = charge >= need(), herbs = v.stash[1] >= BREW.herbs; bar.style.width = charge / need() * 100 + '%'; const l = full ? herbs ? 'Ready: choose a potion' : `Ready, but needs ${BREW.herbs} herbs` : `${charge} of ${need()} gems`; if (label.textContent !== l) label.textContent = l; pours.forEach(b => b.classList.toggle('ready', full && herbs)); fresh.classList.toggle('ready', v.stash[2] > 0);
     },
-    get hint() { return `Swap two gems to line up three. Each potion uses ${BREW.herbs} herbs`; }, status: () => charge / need(),
+    get hint() { return `Swap two gems to line up three. There is always a match. Each potion uses ${BREW.herbs} herbs`; }, status: () => charge / need(),
   };
 }

@@ -1,7 +1,7 @@
 // The view from outside: what the two crossbows see, and what Peek shows.
 // The front sees further ahead and the back sees further behind, so they have to call things out.
 import { BOW, BREW, HOOK } from './rules.js';
-import { forest, weather, wagon, foe, gem, bits, fit } from './looks.js';
+import { forest, weather, wagon, foe, gem, boulder, bits, fit } from './looks.js';
 
 const place = (w, h, seat) => ({ s: Math.min(w / (seat === 'inside' ? 720 : 540), h / 300), cx: w * (seat === 'front' ? .32 : seat === 'back' ? .68 : .5), ground: h * .82 });
 
@@ -14,6 +14,8 @@ export function drawRoof(cv, view, seat) {
   for (const f of view.fallen) foe(g, f, true);
   g.save(); g.translate(0, -Math.abs(Math.sin(view.dist / 17)) * 1.4 - jolt / s); g.rotate(Math.sin(view.jolt * 8) * view.jolt * .025); wagon(g, view); g.restore();
   for (const e of view.foes.values()) if (e.hp > 0) foe(g, e);
+  for (const r of view.rocks) { boulder(g, r.x, 16, (r.x > 0 ? 0 : 1) * r.x / 17 + r.id, 1); if (seat !== 'inside' && Math.sin(view.clock * 9) > -.2) { g.strokeStyle = '#ffd77a'; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(r.x, -16, 28, 0, 7); g.stroke(); g.setLineDash([]); } }
+  for (const f of view.flung) boulder(g, f.x, f.y, f.a, 1);
   for (const l of view.loot) if (l.t > 2 || Math.sin(view.clock * 16) > -.3) gem(g, l.k, l.x, -l.y - Math.sin(view.clock * 4 + l.id) * 4, 1.15);
   bits(g, view); g.restore(); weather(g, w, h, view.night, view.dist, view.clock, view.flash);
 }
@@ -25,7 +27,7 @@ export function crossbowControls(cv, seat, input, view, on) {
   let held = false, tapped = false, ready = 0, hookReady = 0, want = null; const side = seat === 'front' ? 1 : -1;
   const spot = e => { const r = cv.getBoundingClientRect(), { s, cx, ground } = place(r.width, r.height, seat); return [(e.clientX - r.left - cx) / s, (ground + 16 * s - (e.clientY - r.top)) / s]; };
   const aim = e => { const [x, y] = spot(e); input.aim = Math.min(BOW.highest, Math.max(BOW.lowest, turn(y - 140, (x - side * 88) * side))); };
-  const onLoot = ([x, y]) => view.loot.some(l => Math.hypot(x - l.x, y - l.y) < 30) && ![...view.foes.values()].some(e => e.hp > 0 && Math.abs(e.x - x) < 45 && Math.abs(e.y + 24 - y) < 48);
+  const onLoot = ([x, y]) => view.rocks.some(r => Math.hypot(x - r.x, y - 16) < 30) || view.loot.some(l => Math.hypot(x - l.x, y - l.y) < 30) && ![...view.foes.values()].some(e => e.hp > 0 && Math.abs(e.x - x) < 45 && Math.abs(e.y + 24 - y) < 48);
   cv.onpointermove = aim; cv.oncontextmenu = e => e.preventDefault(); cv.onmousedown = e => { if (e.button) e.preventDefault(); };
   cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} aim(e); const p = spot(e); if (e.button || onLoot(p)) want = p; else { held = true; tapped = true; } };
   cv.onpointerup = cv.onpointercancel = e => { if (!e.buttons) held = false; };

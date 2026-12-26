@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>War Wagon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A co-op game for three: two crossbows on the roof, one wagon keeper inside.">
+<meta name="theme-color" content="#171d42">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="War Wagon">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
+<style>
+:root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--night);color:var(--paper);font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2,.code{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:10px;min-height:48px;padding:10px 18px;background:#3f2d55;font-weight:650;touch-action:manipulation}
+button.go{background:var(--go);color:#fff}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+#menu{position:fixed;inset:0;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));display:grid;place-items:center}
+.card{width:min(460px,100%);background:var(--panel);border-radius:16px;padding:24px}
+.card h1{font-size:44px}.card p{margin:8px 0 18px;color:var(--soft)}.card .go{width:100%}
+.or{border-top:1px solid #4a3a5c;margin:22px 0 18px}
+label{display:block;font-weight:650;margin-bottom:6px}
+#code{width:100%;font-size:28px;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:10px;border-radius:10px;border:2px solid #5a4a68;background:var(--ink);min-height:56px}
+fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}legend{font-weight:650;margin-bottom:6px;padding:0}
+.seat{position:relative;margin:0}.seat input{position:absolute;opacity:0;inset:0}
+.seat span{display:grid;place-items:center;text-align:center;min-height:60px;padding:8px;border-radius:10px;border:2px solid #5a4a68;cursor:pointer}
+.seat input:checked+span{border-color:var(--lamp);background:#3f2d55}.seat input:focus-visible+span{outline:3px solid var(--lamp);outline-offset:2px}
+#msg{min-height:1.5em;margin:12px 0 0!important;color:var(--bad)!important}#msg.ok{color:var(--soft)!important}
+#bar{position:relative}#game{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;background:var(--ink);user-select:none;-webkit-user-select:none}
+#bar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px 12px;background:var(--ink);font-size:15px}
+#bar b.code{font-size:22px;letter-spacing:.12em;color:var(--lamp);user-select:text;-webkit-user-select:text}
+#who{display:flex;gap:4px 16px;flex-wrap:wrap;flex:1}#who span{display:flex;align-items:center;gap:6px}#who i{width:11px;height:11px;border-radius:50%;background:var(--c)}#who .off{color:var(--soft)}#who .off i{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+#bar button{min-height:44px;padding:6px 14px;font-size:15px}
+#roof{flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair}
+#quiet{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--lamp);border-radius:12px;padding:14px 20px;text-align:center;width:max-content;max-width:88vw;z-index:5}
+#invite{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--panel);border-radius:16px;padding:14px 22px;text-align:center;width:min(440px,92vw);z-index:4}
+#invite .code{display:block;font-size:clamp(40px,11vw,58px);letter-spacing:.14em;color:var(--lamp);user-select:text;-webkit-user-select:text}#invite p{margin:2px 0 0;color:var(--soft)}
+#inside{flex:1;min-height:0;display:flex;flex-direction:column}
+#strip{display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:24px 14px 12px;background:var(--panel)}
+#wagon{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:10px solid #c9b28a;border-radius:8px 8px 4px 4px}
+#wagon button{min-height:74px;padding:6px;border-radius:4px;color:#fff;background:#4f9e5a;font-size:19px;text-shadow:0 1px 2px #0009;transition:background .3s}#wagon small{display:block;font-size:15px;font-weight:600}
+#wagon .hit{animation:hit .3s}@keyframes hit{40%{transform:scale(.94);filter:brightness(1.5)}}
+.man{position:absolute;top:-24px;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}.man.off{background:none!important;border:2px dashed var(--soft)}#mback{left:12%;background:#4a9be0}#mfront{right:12%;background:#f2952e}
+#peek{width:104px;background:var(--go);color:#fff;display:grid;place-items:center;align-content:center;gap:4px;margin-top:10px}#peek svg{width:44px}
+#road{grid-column:1/-1;height:8px;border-radius:4px;background:#5a4a68;overflow:hidden}#road i{display:block;height:100%;width:0;background:var(--lamp)}
+#say{display:flex;gap:4px 16px;flex-wrap:wrap;min-height:34px;align-items:center;padding:4px 14px;background:var(--panel);font-size:16px}#hint{color:var(--lamp)}
+#room{flex:1;min-height:0;width:100%}
+@media(max-width:480px){#wagon button{font-size:16px;min-height:62px}#peek{width:82px;padding:6px}#via{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<main id="menu"><div class="card">
+  <h1>War Wagon</h1>
+  <p>Two crossbows on the roof. One wagon keeper inside. One haunted road.</p>
+  <button class="go" id="host">Host a game</button>
+  <div class="or"></div>
+  <form id="joinform" autocomplete="off">
+    <label for="code">Join code</label>
+    <input id="code" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="msg">
+    <fieldset><legend>Your place</legend>
+      <label class="seat"><input type="radio" name="seat" value="back" checked><span>Back crossbow</span></label>
+      <label class="seat"><input type="radio" name="seat" value="inside"><span>Inside the wagon</span></label>
+    </fieldset>
+    <button class="go" id="join">Join</button>
+  </form>
+  <p id="msg" role="status"></p>
+</div></main>
+
+<div id="game" hidden>
+  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="leave">Leave</button></div>
+  <canvas id="roof" aria-label="The wagon on the road. Move to aim, press to fire."></canvas>
+  <section id="inside" hidden>
+    <div id="strip">
+      <div id="wagon"><i class="man off" id="mback"></i><i class="man off" id="mfront"></i>
+        <button data-part="0">Back<small>Good</small></button><button data-part="1">Middle<small>Good</small></button><button data-part="2">Front<small>Good</small></button></div>
+      <button id="peek" aria-pressed="false"><svg viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="3" fill="#26305c" stroke="#fff" stroke-width="3"/><path d="M22 2v26" stroke="#fff" stroke-width="3"/></svg><span>Peek</span></button>
+      <div id="road" aria-hidden="true"><i></i></div>
+    </div>
+    <div id="say"><span id="hint" hidden>Tap a damaged part to repair it</span><span id="note" role="status"></span></div>
+    <canvas id="room" aria-label="Inside the wagon"></canvas>
+  </section>
+  <div id="invite" hidden><span>Join code</span><b class="code" id="bigcode"></b><p id="invitep"></p></div>
+  <div id="quiet" role="status" hidden>Lost the host. Trying to reconnect.</div>
+</div>
+
+<script type="module">
+import { NET, SEATS } from './rules.js';
+import { host, join, newCode, cleanCode, randomId, ticker } from './connect.js';
+import { World, View, emptyInput } from './world.js';
+import { drawRoof, crossbowControls } from './roof.js';
+import { insideScreen } from './inside.js';
+
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let game = null;                       // {seat, view, input, draw, fire, net, stop}
+const backdrop = new View('inside'); backdrop.seats = { front: { on: 1 }, back: { on: 1 } };
+
+function say(t, ok) { $('msg').textContent = t; $('msg').className = ok ? 'ok' : ''; }
+function busy(b) { $('host').disabled = $('join').disabled = b; }
+
+async function awake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && game) awake(); });
+
+function enter(seat, code, input) {
+  const view = new View(seat);
+  game = { seat, code, view, input };
+  $('menu').hidden = $('bg').hidden = true; $('game').hidden = false; $('quiet').hidden = true; $('barcode').textContent = code;
+  $('inside').hidden = seat !== 'inside'; $('roof').hidden = seat === 'inside'; $('invite').hidden = true;
+  if (seat === 'inside') game.draw = insideScreen($('inside'), input);
+  else { game.fire = crossbowControls($('roof'), seat, input, a => view.bolt(seat, a)); game.draw = () => drawRoof($('roof'), view, seat); }
+  awake(); return game;
+}
+function leave(why) {
+  game?.stop?.(); game?.net?.leave?.(); game?.net?.close?.(); game = null; store.set('ww-host', null); store.set('ww-join', null);
+  $('menu').hidden = $('bg').hidden = false; $('game').hidden = true; busy(false); say(why || '');
+}
+$('leave').onclick = () => leave();
+
+async function startHost(saved) {
+  busy(true); say('Opening the wagon', true);
+  const code = saved?.code || newCode(), world = new World(saved?.world), input = emptyInput(); world.sit('front', input);
+  let net;
+  try { net = await host(code, { status() {}, join: (seat, i) => world.sit(seat, i), input: (seat, i) => world.input(seat, i) }); }
+  catch { busy(false); say('This browser could not start the game. Try an up-to-date Chrome, Edge or Safari.'); return; }
+  const g = enter('front', code, input); g.net = net; $('bigcode').textContent = code;
+  let last = performance.now(), lastSave = 0;
+  g.stop = ticker(1000 / NET.updatesPerSecond, () => {
+    const t = performance.now(); let dt = Math.min(2, (t - last) / 1000); last = t;
+    world.input('front', input); world.step(dt);
+    const s = world.state({ front: { on: true }, ...net.seats() }); net.send(s); g.view.apply(JSON.parse(JSON.stringify(s)));
+    if (t - lastSave > 1000) { lastSave = t; store.set('ww-host', { code, world: world.save() }); }
+  });
+}
+async function startJoin(code, seat, id = randomId()) {
+  busy(true); say('Looking for the wagon', true);
+  const input = emptyInput();
+  const fail = why => {
+    const text = { taken: `Someone is already in that place. Pick the other one.`, nobody: 'No wagon found with that code. Check it and make sure the host still has the game open.', offline: 'Could not reach the internet relay. Check your connection and try again.', closed: 'The host ended the game.' }[why];
+    leave(text);
+  };
+  let net;
+  try {
+    net = await join(code, seat, id, () => input, {
+      status() {}, fail,
+      welcome() { store.set('ww-join', { code, seat, id }); enter(seat, code, input).net = net; },
+      state(s) { game?.view.apply(s); }, quiet(q) { $('quiet').hidden = !q; },
+    });
+    if (game) game.net = net;
+  } catch { busy(false); say('This browser could not join the game. Try an up-to-date Chrome, Edge or Safari.'); }
+}
+$('host').onclick = () => startHost();
+$('code').oninput = () => { const c = cleanCode($('code').value); if (c !== $('code').value) $('code').value = c; };
+$('joinform').onsubmit = e => {
+  e.preventDefault(); const code = cleanCode($('code').value);
+  if (code.length < 5) { say('Type the five-character code from the host\'s screen.'); $('code').focus(); return; }
+  startJoin(code, document.querySelector('[name=seat]:checked').value);
+};
+
+/* who is here, and how they are connected */
+let whoText = '';
+function who() {
+  const s = game.view.seats, rows = Object.entries(SEATS).map(([k, v]) => {
+    const p = s[k], me = k === game.seat;
+    const how = !p ? 'waiting' : !p.on ? 'reconnecting' : me && k === 'front' ? 'you, hosting' : (me ? 'you' : k === 'front' ? 'host' : 'here') + (p.ms != null ? `, ${p.via} ${p.ms} ms` : '');
+    return { k, v, off: !p?.on, text: `${v.short}: ${how}` };
+  }), t = JSON.stringify(rows.map(r => [r.text, r.off]));
+  if (t === whoText) return; whoText = t;
+  $('who').replaceChildren(...rows.map(r => { const e = document.createElement('span'), d = document.createElement('i'); e.className = r.off ? 'off' : ''; e.style.setProperty('--c', r.v.colour); e.append(d, r.text); return e; }));
+  if (game.seat === 'front') {
+    const missing = ['back', 'inside'].filter(k => !s[k]).map(k => SEATS[k].name.toLowerCase());
+    $('invite').hidden = !missing.length; $('invitep').textContent = 'Still waiting for: ' + missing.join(' and ');
+  }
+}
+
+let last = performance.now(), whoAt = 0;
+function frame(t) {
+  const dt = Math.min(.1, (t - last) / 1000); last = t;
+  if (game) { game.fire?.(dt); game.view.step(dt, game.input); game.draw(game.view, dt); if (t - whoAt > 500) { whoAt = t; who(); } }
+  else { backdrop.step(dt, { aim: .35 }); drawRoof($('bg'), backdrop, 'inside'); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* a reloaded page goes straight back to its seat */
+const h = store.get('ww-host'), j = store.get('ww-join');
+if (h?.code) startHost(h); else if (j?.code) startJoin(j.code, j.seat, j.id);
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.T = { get game() { return game; } };
+</script>
+</body>
+</html>

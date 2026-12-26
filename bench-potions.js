@@ -1,0 +1,60 @@
+// The potions bench: swap two gems to line up three. Full bar plus herbs makes a potion.
+import { BREW } from './rules.js';
+import { INK, box, dot, poly, fit } from './looks.js';
+import { play } from './sounds.js';
+
+const COLS = 8, ROWS = 5, KINDS = 5, any = () => Math.random() * KINDS | 0;
+function gemShape(g, k, x, y, r) {
+  const draw = (f, r) => [() => dot(g, f, x, y, r), () => poly(g, f, x, y - r * 1.25, x + r * 1.1, y, x, y + r * 1.25, x - r * 1.1, y), () => poly(g, f, x - r * 1.15, y + r * .9, x, y - r * 1.15, x + r * 1.15, y + r * .9), () => box(g, f, x - r * .95, y - r * .95, r * 1.9, r * 1.9, r * .25), () => poly(g, f, x - r * .6, y - r, x + r * .6, y - r, x + r * 1.15, y, x + r * .6, y + r, x - r * .6, y + r, x - r * 1.15, y)][k]();
+  draw(INK, r * 1.14); draw(['#e2585f', '#4a9be0', '#63c06b', '#f6c445', '#b08cf0'][k], r); g.globalAlpha *= .35; dot(g, '#fff', x - r * .25, y - r * .3, r * .22); g.globalAlpha = 1;
+}
+
+export function potionsBench(root, input) {
+  const cv = root.querySelector('canvas'), bar = root.querySelector('.fill i'), label = root.querySelector('.fill span'), pours = [...root.querySelectorAll('[data-pour]')];
+  const about = [`Adds ${BREW.mend}% to every part`, `Crossbows fire ${1 / BREW.haste.reload} times as fast for ${BREW.haste.lasts} seconds`, `Wolves move and bite at half speed for ${BREW.frost.lasts} seconds`];
+  pours.forEach((b, i) => { b.querySelector('small').textContent = about[i]; });
+  let grid = [], charge = 0, busy = 0, next = null, picked = null, chain = 0, view = null, geo = null, last = 0, from = null;
+  const at = (r, c) => grid[r]?.[c], make = (k, r, c) => ({ k, x: c, y: r, out: 0 });
+  function runs() {
+    const hit = new Set(); let bonus = 0;
+    for (const [dr, dc] of [[0, 1], [1, 0]]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const k = at(r, c)?.k; if (k == null || at(r - dr, c - dc)?.k === k) continue; let n = 1; while (at(r + dr * n, c + dc * n)?.k === k) n++;
+      if (n >= 3) { for (let i = 0; i < n; i++) hit.add((r + dr * i) * COLS + c + dc * i); if (n > 3) bonus += (n - 3) * 2; }
+    }
+    return [hit, bonus];
+  }
+  const swap = (a, b) => { const t = grid[a[0]][a[1]]; grid[a[0]][a[1]] = grid[b[0]][b[1]]; grid[b[0]][b[1]] = t; };
+  function canMove() { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [y, x] of [[r, c + 1], [r + 1, c]]) if (at(y, x)) { swap([r, c], [y, x]); const ok = runs()[0].size; swap([r, c], [y, x]); if (ok) return true; } return false; }
+  function deal() { do { grid = Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => { const g = make(any(), r, c); g.y = r - ROWS - 1; return g; })); while (runs()[0].size) for (const i of runs()[0]) grid[i / COLS | 0][i % COLS].k = any(); } while (!canMove()); }
+  deal();
+  function settle() {
+    const [hit, bonus] = runs(); if (!hit.size) { chain = 0; if (!canMove()) deal(); return; }
+    chain++; const was = charge; charge = Math.min(BREW.gems, charge + hit.size + bonus); play('match', chain); if (was < BREW.gems && charge >= BREW.gems) play('ready');
+    for (const i of hit) grid[i / COLS | 0][i % COLS].out = 1;
+    busy = .17; next = () => {
+      for (let c = 0; c < COLS; c++) { const keep = []; for (let r = ROWS - 1; r >= 0; r--) if (!grid[r][c].out) keep.push(grid[r][c]); let up = 1; for (let r = ROWS - 1; r >= 0; r--) grid[r][c] = keep.shift() || make(any(), -up++, c); }
+      busy = .24; next = settle;
+    };
+  }
+  function trySwap(a, b) {
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return false; swap(a, b); play('swap'); picked = null; busy = .15;
+    next = () => { if (runs()[0].size) settle(); else { swap(a, b); busy = .13; next = null; play('no'); } }; return true;
+  }
+  const cell = e => { if (!geo) return null; const b = cv.getBoundingClientRect(), c = Math.floor((e.clientX - b.left - geo.x) / geo.s), r = Math.floor((e.clientY - b.top - geo.y) / geo.s); return at(r, c) ? [r, c] : null; };
+  cv.onpointerdown = e => { const p = cell(e); if (!p || busy > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} if (picked && trySwap(picked, p)) return; picked = picked && picked[0] === p[0] && picked[1] === p[1] ? null : p; from = p; };
+  cv.onpointermove = e => { if (!from || busy > 0) return; const p = cell(e); if (p && (p[0] !== from[0] || p[1] !== from[1])) { const f = from; from = null; trySwap(f, p); } };
+  cv.onpointerup = cv.onpointercancel = () => { from = null; };
+  pours.forEach((b, i) => b.onclick = () => { if (charge < BREW.gems || !view || view.stash[1] < BREW.herbs) { play('no'); return; } charge = 0; input.brew[i]++; });
+  return {
+    draw(v) {
+      view = v; const t = performance.now(), dt = Math.min(.05, (t - last) / 1000); last = t; if (busy > 0 && (busy -= dt) <= 0) { const f = next; next = null; f?.(); }
+      const [g, w, h] = fit(cv); if (!w || !h) return; const s = Math.min(w / COLS, h / ROWS), ox = (w - s * COLS) / 2, oy = (h - s * ROWS) / 2; geo = { s, x: ox, y: oy }; g.clearRect(0, 0, w, h); g.save(); g.beginPath(); g.rect(ox, oy, s * COLS, s * ROWS); g.clip();
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) box(g, (r + c) % 2 ? '#33243f' : '#2c1f38', ox + c * s, oy + r * s, s, s);
+      if (picked) box(g, '#7a62a0', ox + picked[1] * s + 2, oy + picked[0] * s + 2, s - 4, s - 4, 8);
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const q = grid[r][c], e = Math.min(1, dt * 17); q.x += (c - q.x) * e; q.y += (r - q.y) * e; if (q.out) q.out = Math.max(.01, q.out - dt * 6); gemShape(g, q.k, ox + (q.x + .5) * s, oy + (q.y + .5) * s, s * .33 * (q.out || 1)); }
+      g.restore();
+      const full = charge >= BREW.gems, herbs = v.stash[1] >= BREW.herbs; bar.style.width = charge / BREW.gems * 100 + '%'; const l = full ? herbs ? 'Ready: choose a potion' : `Ready, but needs ${BREW.herbs} herbs` : `${charge} of ${BREW.gems} gems`; if (label.textContent !== l) label.textContent = l; pours.forEach(b => b.classList.toggle('ready', full && herbs));
+    },
+    get hint() { return `Swap two gems to line up three. Each potion uses ${BREW.herbs} herbs`; }, status: () => charge / BREW.gems,
+  };
+}

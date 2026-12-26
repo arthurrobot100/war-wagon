@@ -1,7 +1,7 @@
 // Every sound, made on the spot, so there are no sound files to load.
 // Sounds come from the left or right to match where things happen. Inside the wagon,
 // anything outdoors is muffled until the keeper peeks out.
-let ac, master, out, muffle, fireGain, wheelGain, on = true;
+let ac, master, out, muffle, wheelGain, on = true;
 try { on = localStorage.getItem('ww-sound') !== 'off'; } catch {}
 
 export function startSound() {          // must be called from a tap or a click
@@ -11,7 +11,7 @@ export function startSound() {          // must be called from a tap or a click
     ac = new A(); master = ac.createGain(); master.gain.value = on ? .8 : 0;
     const squash = ac.createDynamicsCompressor(); master.connect(squash); squash.connect(ac.destination);
     muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master); out = muffle;
-    fireGain = loop(1500, .7, master); wheelGain = loop(130, 1.2, muffle);
+    wheelGain = loop(130, 1.2, muffle);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
@@ -29,6 +29,7 @@ const vary = v => v * (.93 + Math.random() * .14), side = x => x / 260;
 
 const S = {
   shoot: (x, sharp) => { tone(vary(sharp ? 420 : 300), 90, .13, .22, 'triangle', side(x)); burst(sharp ? 3800 : 2200, .07, .14, side(x)); },
+  hook: x => { burst(3200, .12, .16, side(x)); tone(900, 1500, .12, .06, 'sine', side(x)); },
   hit: x => { burst(500, .1, .4, side(x)); tone(vary(170), 70, .12, .3, 'square', side(x)); },
   down: (x, big) => { tone(vary(big ? 380 : 720), big ? 120 : 260, big ? .55 : .3, .22, 'sawtooth', side(x)); },
   bite: (x, big) => { tone(vary(big ? 75 : 120), 50, .3, .35, 'sawtooth', side(x)); burst(big ? 500 : 1100, .16, .4, side(x)); },
@@ -37,6 +38,15 @@ const S = {
   grab: k => [[880, 1320], [660, 880], [990, 1660]][k].forEach((f, i) => tone(f, f, .22, .16, 'sine', 0, master, i * .07)),
   bolts: () => [0, .16, .32].forEach(w => { tone(1450, 1380, .3, .14, 'triangle', 0, master, w); burst(4000, .04, .2, 0, master, w); }),
   potion: () => [0, .08, .16, .26].forEach((w, i) => tone(300 + i * 90, 520 + i * 120, .14, .18, 'sine', 0, master, w)),
+  swap: () => tone(420, 560, .07, .1, 'sine', 0, master),
+  match: n => tone(520 + Math.min(6, n) * 90, 700 + Math.min(6, n) * 110, .16, .15, 'triangle', 0, master),
+  ready: () => [660, 880, 1100].forEach((f, i) => tone(f, f, .2, .14, 'triangle', 0, master, i * .09)),
+  mark: () => tone(300, 260, .05, .1, 'triangle', 0, master),
+  solved: () => [587, 740, 880, 1175].forEach((f, i) => tone(f, f, .3, .15, 'sine', 0, master, i * .1)),
+  fork: () => [0, .3].forEach(w => { tone(392, 392, .4, .2, 'triangle', 0, master, w); tone(588, 588, .4, .1, 'triangle', 0, master, w); }),
+  fell: () => { tone(320, 70, .6, .3, 'sawtooth', 0, master); burst(200, .3, .5, 0, master, .45); },
+  up: () => [330, 494].forEach((f, i) => tone(f, f, .18, .16, 'triangle', 0, master, i * .1)),
+  step: () => [0, .09].forEach(w => burst(420, .05, .25, 0, master, w)),
   no: () => tone(170, 130, .16, .12, 'square', 0, master),
   howl: () => { tone(300, 560, .7, .13, 'triangle', -.5); tone(560, 330, 1.2, .12, 'triangle', -.5, out, .65); tone(260, 480, .8, .08, 'triangle', .6, out, .9); tone(480, 290, 1.1, .07, 'triangle', .6, out, 1.6); },
   bell: () => { tone(740, 730, .5, .2, 'triangle', 0, master); tone(1480, 1470, .3, .07, 'sine', 0, master); },
@@ -46,12 +56,26 @@ const S = {
 };
 export function play(name, ...a) { if (!ac || !on || ac.state !== 'running') return; try { S[name](...a); } catch {} }
 
+/* A fire is separate pops and snaps with gaps between them, never a steady hiss. */
+let popAt = 0, flare = 0;
+function crackle(size, t) {
+  if (!size || !on || ac.state !== 'running') { popAt = t; return; }
+  if (popAt < t - .5) popAt = t;
+  while (popAt < t + .1) {
+    const wait = Math.max(0, popAt - t), r = Math.random(), pan = Math.random() * .8 - .4;
+    if (r < .72) burst(1400 + Math.random() * 2600, .008 + Math.random() * .014, size * (.08 + Math.random() ** 3 * .5), pan, master, wait, 1.5);          // a small tick
+    else if (r < .95) burst(600 + Math.random() * 900, .025 + Math.random() * .03, size * (.25 + Math.random() * .4), pan, master, wait, 1.2);            // a pop
+    else { burst(420, .07, size * .9, pan, master, wait, .9); burst(2600, .02, size * .6, pan, master, wait + .012, 1); flare = 5 + Math.random() * 6; }     // a log snaps, then a flurry
+    popAt += flare > 0 ? .012 + Math.random() * .04 : (.04 + Math.random() ** 2 * .42) / (.5 + size); flare--;
+  }
+}
+
 let bellAt = 0;
 /* the steady sounds: wheels, fire, and a warning bell when a part is nearly gone */
 export function steady(view, muffled) {
   if (!ac) return; const t = ac.currentTime, low = Math.min(...view.hp), riding = view.phase === 'ride';
   muffle.frequency.setTargetAtTime(muffled ? 750 : 20000, t, .08);
   wheelGain.gain.setTargetAtTime(view.moving ? .28 : 0, t, .3);
-  fireGain.gain.setTargetAtTime(riding && low < 35 ? (.05 + (35 - low) / 35 * .2) * (.5 + Math.random()) : view.phase === 'camp' ? .035 * (.4 + Math.random()) : 0, t, .05);
+  crackle(riding && low < 35 ? .35 + (35 - low) / 35 * .65 : view.phase === 'camp' ? .16 : 0, t);
   if (riding && low < 22 && t > bellAt) { bellAt = t + 1.5; play('bell'); }
 }

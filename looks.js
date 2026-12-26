@@ -64,6 +64,7 @@ export function wagon(g, v) {
 
 /* Bolts, splinters and sparks, drawn over everything else on the road. */
 export function bits(g, v) {
+  if (v.hook) { const s = v.seat === 'front' ? 1 : -1, h = v.hook; line(g, '#1a1526', 4, s * 88, -140, h.x, -h.y); line(g, '#d8c19a', 2, s * 88, -140, h.x, -h.y); dot(g, INK, h.x, -h.y, 7); g.strokeStyle = '#dfe5ea'; g.lineWidth = 3.5; g.beginPath(); g.arc(h.x, -h.y, 7, 0, 4.4); g.stroke(); }
   for (const b of v.bolts) { const l = Math.hypot(b.vx, b.vy) / 20; if (b.sharp) line(g, '#8fdcff66', 9, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); line(g, b.sharp ? '#dff6ff' : '#ffe9a0', b.sharp ? 4.5 : 3.5, b.x, -b.y, b.x - b.vx / l, -b.y + b.vy / l); }
   for (const p of v.puffs) { g.globalAlpha = Math.min(1, p.t * 2); const c = { dust: ['#b8a58c', 7], spark: ['#ffe08a', 3], wood: ['#c08a52', 3.5], heal: ['#8df0a0', 4] }[p.k] || ['#fff', 3]; dot(g, c[0], p.x, -p.y, c[1]); } g.globalAlpha = 1;
   for (const f of v.flying) { const e = f.t * f.t; gem(g, f.k, f.x * (1 - e), -(f.y + (90 - f.y) * e + Math.sin(f.t * 3.1) * 40), 1 - f.t * .4); }
@@ -100,27 +101,6 @@ export function dwarf(g, x, y, s, colour, t, o = {}) {
   if (t % 3.4 > .13) { dot(g, INK, -6, -61, 2.2); dot(g, INK, 6, -61, 2.2); } else { line(g, INK, 1.8, -8, -61, -4, -61); line(g, INK, 1.8, 4, -61, 8, -61); } dot(g, '#d9976e', 0, -57, 4.5);
   poly(g, '#f4e7b0', -16, -70, -30, -86, -11, -78); poly(g, '#f4e7b0', 16, -70, 30, -86, 11, -78); poly(g, INK, -21, -65, -16, -82, 0, -92, 16, -82, 21, -65); poly(g, '#9aa3ad', -17, -67, -13, -80, 0, -88, 13, -80, 17, -67); box(g, '#dfe5ea', -20, -70, 40, 6, 2);
   g.restore();
-}
-
-/* Inside the wagon, where the three workbenches will go. */
-export function cabin(g, w, h, dist, jolt) {
-  const s = Math.min(w / 560, h / 300);
-  g.fillStyle = '#4a2f22'; g.fillRect(0, 0, w, h);
-  for (let y = 0, i = 0; y < h; y += 44 * s, i++) { box(g, i % 2 ? '#53362a' : '#4d3226', 0, y, w, 42 * s); }
-  box(g, '#33201a', 0, h - 52 * s, w, 52 * s); box(g, '#5f4030', 0, h - 56 * s, w, 7 * s);
-  const sway = Math.sin(dist / 55) * .12 + jolt * Math.sin(dist / 6) * .25, lx = w / 2 + Math.sin(sway) * 62 * s, ly = Math.cos(sway) * 62 * s;
-  dot(g, '#ffd77a14', lx, ly, 200 * s); dot(g, '#ffd77a1c', lx, ly, 110 * s); line(g, INK, 3 * s, w / 2, 0, lx, ly); box(g, INK, lx - 13 * s, ly - 4 * s, 26 * s, 34 * s, 5 * s); box(g, '#ffd77a', lx - 9 * s, ly + 2 * s, 18 * s, 22 * s, 3 * s);
-  const by = h - 60 * s;
-  ['Dwarves', 'Potions', 'Runes'].forEach((n, i) => {
-    const x = w / 2 + (i - 1) * 176 * s;
-    box(g, INK, x - 72 * s, by - 62 * s, 144 * s, 15 * s, 3 * s); box(g, '#a9713f', x - 70 * s, by - 60 * s, 140 * s, 11 * s, 2 * s);
-    for (const k of [-58, 48]) box(g, '#6b4526', x + k * s, by - 48 * s, 10 * s, 52 * s);
-    const y = by - 62 * s;
-    if (i === 0) { poly(g, '#f4e7b0', x - 20 * s, y - 14 * s, x - 38 * s, y - 34 * s, x - 14 * s, y - 28 * s); poly(g, '#f4e7b0', x + 20 * s, y - 14 * s, x + 38 * s, y - 34 * s, x + 14 * s, y - 28 * s); poly(g, '#d9822b', x - 24 * s, y - 6 * s, x - 20 * s, y - 28 * s, x, y - 42 * s, x + 20 * s, y - 28 * s, x + 24 * s, y - 6 * s); box(g, '#d9d9d9', x - 27 * s, y - 8 * s, 54 * s, 8 * s, 2 * s); }
-    if (i === 1) [['#e2585f', -34], ['#4a9be0', 0], ['#63c06b', 34]].forEach(([c, k]) => { box(g, '#e8e2d2', x + (k - 4) * s, y - 38 * s, 8 * s, 16 * s, 2 * s); dot(g, '#e8e2d2', x + k * s, y - 14 * s, 14 * s); dot(g, c, x + k * s, y - 13 * s, 11 * s); });
-    if (i === 2) { box(g, '#6d7680', x - 26 * s, y - 50 * s, 52 * s, 50 * s, 6 * s); for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) box(g, (r + q) % 2 ? '#ffe08a' : '#dfe3e6', x + (-20 + q * 14) * s, y + (-44 + r * 14) * s, 12 * s, 12 * s, 2 * s); }
-    g.fillStyle = '#f3e6cc'; g.font = `600 ${Math.max(13, 16 * s)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(n, x, by - 18 * s);
-  });
 }
 
 /* Fit a canvas to its box at the screen's sharpness. Returns the size in CSS pixels. */

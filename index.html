@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=2","./connect.js":"./connect.js?v=2","./world.js":"./world.js?v=2","./roof.js":"./roof.js?v=2","./inside.js":"./inside.js?v=2","./looks.js":"./looks.js?v=2","./story.js":"./story.js?v=2","./sounds.js":"./sounds.js?v=2"}}
+{"imports":{"./rules.js":"./rules.js?v=3","./connect.js":"./connect.js?v=3","./world.js":"./world.js?v=3","./roof.js":"./roof.js?v=3","./inside.js":"./inside.js?v=3","./looks.js":"./looks.js?v=3","./story.js":"./story.js?v=3","./sounds.js":"./sounds.js?v=3","./bench-dwarves.js":"./bench-dwarves.js?v=3","./bench-potions.js":"./bench-potions.js?v=3","./bench-runes.js":"./bench-runes.js?v=3"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -28,7 +28,7 @@ button.go{background:var(--go);color:#fff}button:hover{filter:brightness(1.12)}b
 #bg{position:fixed;inset:0;width:100%;height:100%}
 #menu{position:fixed;inset:0;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));display:grid;place-items:center}
 .card{width:min(460px,100%);background:var(--panel);border-radius:16px;padding:24px}
-.card h1{font-size:44px}.card p{margin:8px 0 18px;color:var(--soft)}.card .go{width:100%}
+.card h1{font-size:44px}.card p{margin:8px 0 18px;color:var(--soft)}.card .go,#practice{width:100%}#practice{margin-top:10px}
 .or{border-top:1px solid #4a3a5c;margin:22px 0 18px}
 label{display:block;font-weight:650;margin-bottom:6px}
 #code{width:100%;font-size:28px;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:10px;border-radius:10px;border:2px solid #5a4a68;background:var(--ink);min-height:56px}
@@ -50,22 +50,34 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 #storybox .sheet p{font-size:clamp(19px,2.6vw,25px);line-height:1.4;color:var(--paper);min-height:2.8em;margin:4px 0 10px}#storybox .sheet{width:min(720px,100%)}
 #banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;z-index:3;text-shadow:0 3px 0 #0009,0 0 18px #000}#banner h2{font-size:clamp(38px,8vw,72px)}#banner p{margin:4px;font-size:20px}
 #hud{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none;z-index:2}
-#hud>div{background:#1a1526dd;border-radius:12px;padding:10px 14px}#ammo{border:3px solid #ffe9a0;min-width:148px;text-align:center}#ammo b{display:block;font-size:34px;line-height:1.1}#ammo.sharp{border-color:#8fdcff}#ammo.sharp b{color:#bfeaff}
+#hud>div{background:#1a1526dd;border-radius:12px;padding:10px 14px}#hud #ammo{display:flex;gap:8px;padding:8px;pointer-events:auto}#ammo button{min-width:96px;padding:6px 12px;border:3px solid transparent;font-size:15px}#ammo b{display:block;font-size:24px;line-height:1.15}#ammo small{font-size:14px;font-weight:500;color:var(--soft)}#tip{align-self:center;font-size:16px}#ammo .on{border-color:#ffe9a0;background:#54422a}#ammo [data-ammo="1"].on{border-color:#8fdcff;background:#24465c}#you{font-size:15px;min-width:120px}#you i{display:block;height:10px;border-radius:5px;background:#4a3a5c;overflow:hidden;margin-top:4px}#you u{display:block;height:100%;background:#4f9e5a}
+#downbox{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:3;background:#1a1526ee;border:3px solid #ff5a4e;border-radius:14px;padding:14px 26px;text-align:center;pointer-events:none}#downbox b{display:block;font-size:30px}
 #health{display:grid;grid-template-columns:auto 110px;gap:4px 10px;align-items:center;font-size:15px}#health i{height:10px;border-radius:5px;background:#4a3a5c;overflow:hidden}#health i u{display:block;height:100%}
 #inside{flex:1;min-height:0;display:flex;flex-direction:column}
-#strip{display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:24px 14px 12px;background:var(--panel)}
+#strip{display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:32px 14px 10px;background:var(--panel)}
 #wagon{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:10px solid #c9b28a;border-radius:8px 8px 4px 4px}
 #wagon button{min-height:74px;padding:6px;border-radius:4px;color:#fff;background:#4f9e5a;font-size:19px;text-shadow:0 1px 2px #0009;transition:background .3s}#wagon small{display:block;font-size:15px;font-weight:600}
-#wagon .hit{animation:hit .3s}@keyframes hit{40%{transform:scale(.94);filter:brightness(1.5)}}
+#wagon .hit{animation:hit .3s}.stash b{display:inline-block}.stash .hit{animation:got .5s}@keyframes got{30%{transform:scale(1.7);color:var(--lamp)}}@keyframes hit{40%{transform:scale(.94);filter:brightness(1.5)}}
 .man{position:absolute;top:-24px;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}.man.off{background:none!important;border:2px dashed var(--soft)}#mback{left:12%;background:#4a9be0}#mfront{right:12%;background:#f2952e}
 #peek{width:104px;background:var(--go);color:#fff;display:grid;place-items:center;align-content:center;gap:4px;margin-top:10px}#peek svg{width:44px}
 #road{grid-column:1/-1;height:8px;border-radius:4px;background:#5a4a68;overflow:hidden}#road i{display:block;height:100%;width:0;background:var(--lamp)}
 #wagon button{position:relative}#wagon em{position:absolute;right:6px;bottom:6px;background:#c93a3a;border:2px solid var(--ink);border-radius:12px;padding:0 9px;font-size:14px;font-style:normal;white-space:nowrap}
 #wagon .low{animation:low .7s infinite alternate}@keyframes low{to{filter:brightness(1.5)}}
-#makes{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;padding:10px 14px;background:var(--panel)}#makes button{opacity:.65}#makes button.ready{opacity:1;background:var(--go);color:#fff}#makes small{display:block;font-weight:500}#makes div{display:grid;place-content:center;text-align:center;font-size:15px;color:var(--soft)}#moon{font-size:22px;color:#cfc0ff}
+.man{width:auto!important;height:24px!important;border-radius:12px!important;padding:0 9px;font:700 13px/20px system-ui,sans-serif;color:#1a1526;top:-30px!important}.man.off{color:var(--soft)}.man.down{animation:low .5s infinite alternate;box-shadow:0 0 0 3px #ff5a4e}
+#benches{flex:1;min-height:0;display:grid;grid-template-columns:clamp(84px,15vw,150px) 1fr;background:#33202a}#rail{display:grid;grid-template-rows:repeat(3,1fr);gap:8px;padding:10px 0 10px 12px}
+#rail button{padding:6px;background:var(--panel);display:grid;align-content:center;justify-items:center;gap:4px;border:3px solid transparent;min-height:0}#rail button[aria-pressed=true]{background:var(--go);color:#fff}#rail button.alert{border-color:var(--lamp)}
+#rail small{font-size:14px;font-weight:600;color:var(--soft)}#rail [aria-pressed=true] small{color:#fff}.dots{display:flex;gap:8px;font-size:15px}.dots b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;background:var(--c)}.mini{width:70%;height:7px;border-radius:4px;background:#5a4a68;overflow:hidden}.mini i{display:block;height:100%;width:0;background:var(--lamp)}
+#work{position:relative;min-height:0;min-width:0;padding:10px 12px}.bench{height:100%;border-radius:12px;background:var(--panel);padding:10px;min-height:0}
+#bd{display:grid;grid-template-rows:repeat(3,1fr);gap:10px}.station{display:grid;grid-template-columns:minmax(110px,1.7fr) repeat(4,1fr);gap:8px;min-height:0}.sign{display:grid;align-content:center;font-size:18px;line-height:1.2}.sign span{font-size:14px;line-height:1.3;color:var(--soft)}.sign .now{color:var(--lamp);font-weight:650;margin-top:4px}
+.slot{min-height:0;min-width:0;padding:4px;background:#33243f;border:3px solid #4a3a5c;display:grid;place-items:center;align-content:center}.slot svg{width:clamp(34px,8.5vw,104px);height:auto;display:block}.slot.full{background:#f3e6cc;border-color:#f3e6cc}.slot.picked{background:#ffe08a;border-color:var(--lamp)}.slot.open{border-color:#a98be0;border-style:dashed}.slot.busy{opacity:.55}.stars{color:#a85f08;font-size:clamp(13px,2vw,19px);line-height:1;letter-spacing:1px}.stars s{text-decoration:none;color:#cdbd9c}
+#bp{display:grid;grid-template-rows:1fr auto auto;gap:8px}#bp canvas,#br canvas{width:100%;height:100%;min-height:0;touch-action:none;display:block}.fill{position:relative;height:28px;border-radius:14px;background:#4a3a5c;overflow:hidden;text-align:center;font-size:15px;line-height:28px}.fill i{position:absolute;inset:0 auto 0 0;background:var(--go);width:0;transition:width .2s}.fill span{position:relative;font-weight:650}
+.pours{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pours button{opacity:.6;padding:6px}.pours button.ready{opacity:1;background:var(--go);color:#fff}.pours small{display:block;font-weight:500;font-size:14px}
+#runeplay{height:100%;display:grid;grid-template-columns:1fr minmax(120px,190px);gap:12px;min-height:0}#runeplay>div{display:grid;align-content:center;gap:10px}#runeplay p{margin:0}#runeplay button[aria-pressed=true]{background:var(--lamp);color:#1a1526}#runewait{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;font-size:20px;padding:0 20px}#light.ready{background:var(--go);color:#fff}
+.stash{display:flex;gap:18px;margin-left:auto;font-weight:700}.stash span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}.stash small{font-weight:500;color:var(--soft);font-size:14px}
 #say{display:flex;gap:4px 16px;flex-wrap:wrap;min-height:34px;align-items:center;padding:4px 14px;background:var(--panel);font-size:16px}#hint{color:var(--lamp)}
-#room{flex:1;min-height:0;width:100%}
-@media(max-width:480px){#wagon button{font-size:16px;min-height:62px}#peek{width:82px;padding:6px}#via{display:none}}
+#room{width:100%;height:100%;border-radius:12px;display:block}
+@media(max-height:620px){.sign .about{display:none}.slot svg{width:clamp(30px,5vw,64px)}}
+@media(max-width:480px){.sign .about{display:none}.station{grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1fr;gap:4px 6px}.sign{grid-column:1/-1;display:flex;gap:10px;align-items:baseline}#bd{padding:8px;gap:6px}.stash small{display:none}#runeplay{grid-template-columns:1fr;grid-template-rows:1fr auto}#runeplay>div{grid-template-columns:1fr 1fr}#runeplay p{grid-column:1/-1}#bar button{padding:6px 10px}#wagon button{font-size:16px;min-height:62px}#peek{width:82px;padding:6px}#via{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -76,6 +88,7 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
   <h1>War Wagon</h1>
   <p>Two crossbows on the roof. One wagon keeper inside. One haunted road.</p>
   <button class="go" id="host">Host a game</button>
+  <button id="practice">Practise inside the wagon, on your own</button>
   <div class="or"></div>
   <form id="joinform" autocomplete="off">
     <label for="code">Join code</label>
@@ -90,22 +103,34 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 </div></main>
 
 <div id="game" hidden>
-  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="snd">Sound on</button><button id="full" hidden>Full screen</button><button id="leave">Leave</button></div>
+  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="snd">Sound on</button><button id="full" hidden>Full screen</button><button id="camp" hidden>Back to camp</button><button id="leave">Leave</button></div>
   <canvas id="roof" aria-label="The wagon on the road. Move to aim, press to fire."></canvas>
   <section id="inside" hidden>
     <div id="strip">
-      <div id="wagon"><i class="man off" id="mback"></i><i class="man off" id="mfront"></i>
+      <div id="wagon"><b class="man off" id="mback" title="Back shooter"></b><b class="man off" id="mfront" title="Front shooter"></b>
         <button data-part="0">Back<small>Good</small><em hidden></em></button><button data-part="1">Middle<small>Good</small></button><button data-part="2">Front<small>Good</small><em hidden></em></button></div>
       <button id="peek" aria-pressed="false"><svg viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="3" fill="#26305c" stroke="#fff" stroke-width="3"/><path d="M22 2v26" stroke="#fff" stroke-width="3"/></svg><span>Peek</span></button>
       <div id="road" aria-hidden="true"><i></i></div>
     </div>
-    <div id="say"><span id="note" role="status"></span></div>
-    <canvas id="room" aria-label="Inside the wagon"></canvas>
-    <div id="makes"><button data-make="0">Make sharp bolts<small>0 silver, needs 3</small></button><button data-make="1">Brew a mending potion<small>0 herbs, needs 3</small></button><div><b id="moon">0</b>moonstones</div></div>
+    <div id="say"><span id="note" role="status"></span><div class="stash"><span style="--c:#dfe7ef"><b data-have>0</b> <small>silver</small></span><span style="--c:#7be08a"><b data-have>0</b> <small>herbs</small></span><span style="--c:#b7a4ff"><b data-have>0</b> <small>moonstones</small></span></div></div>
+    <div id="benches">
+      <div id="rail">
+        <button data-bench="0"><span class="dots"><b style="--c:#d9822b">1</b><b style="--c:#4f9e5a">1</b><b style="--c:#4a7fc0">2</b></span>Dwarves</button>
+        <button data-bench="1"><span class="mini"><i></i></span>Potions</button>
+        <button data-bench="2"><small>Asleep</small>Runes</button>
+      </div>
+      <div id="work">
+        <div class="bench" id="bd"></div>
+        <div class="bench" id="bp" hidden><canvas aria-label="Match three board"></canvas><div class="fill"><i></i><span></span></div><div class="pours"><button data-pour="0">Mend<small>every part</small></button><button data-pour="1">Haste<small>faster crossbows</small></button><button data-pour="2">Frost<small>slower wolves</small></button></div></div>
+        <div class="bench" id="br" hidden><div id="runewait"><span id="runewhy"></span><button id="light" hidden>Light the runes: 1 moonstone</button></div><div id="runeplay" hidden><canvas aria-label="Rune puzzle"></canvas><div><p id="runeside"></p><button data-mode="1" aria-pressed="true">Fill</button><button data-mode="2" aria-pressed="false">Cross out</button></div></div></div>
+        <canvas id="room" aria-label="The view outside the wagon" hidden></canvas>
+      </div>
+    </div>
   </section>
-  <div id="hud" hidden><div id="health"></div><div id="ammo"><span></span><b></b></div></div>
+  <div id="downbox" hidden><b>You are down!</b><span></span></div>
+  <div id="hud" hidden><div id="tip" hidden></div><div id="health"></div><div id="you"><span>You</span><i><u></u></i></div><div id="ammo"><button data-ammo="0" title="Basic bolts never run out. Press 1"><span>Basic bolts</span><b>Endless</b><small>Always there</small></button><button data-ammo="1" title="Made in the forge from silver. Press 2"><span>Sharp bolts</span><b>0</b><small>Hit 3 times as hard</small></button></div></div>
   <div id="banner" hidden><h2></h2><p></p></div>
-  <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div class="row" id="camprow"><button class="go" id="setoff">Set off</button></div></div></div>
+  <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div class="row" id="camprow"><button class="go" id="setoff">Set off</button><button id="calm">Practise without wolves</button></div></div></div>
   <div class="over" id="storybox" hidden><div class="sheet"><p id="storyp" role="status"></p><div class="row"><button id="skip">Skip the story</button></div></div></div>
   <div class="over" id="overbox" hidden><div class="sheet"><h2 id="overh"></h2><p id="overp"></p><p id="overs"></p><div class="row" id="overrow"><button class="go" id="again">Ride again</button><button id="tocamp">Back to camp</button></div><p id="overw">Waiting for the host to choose</p></div></div>
   <div id="quiet" role="status" hidden>Lost the host. Trying to reconnect.</div>
@@ -138,7 +163,7 @@ function enter(seat, code, input) {
   $('menu').hidden = $('bg').hidden = true; $('game').hidden = false; $('quiet').hidden = true; $('barcode').textContent = code;
   screen = '';
   if (seat === 'inside') game.keeper = insideScreen($('inside'), input);
-  else game.fire = crossbowControls($('roof'), seat, input, a => { play('shoot', seat === 'front' ? 100 : -100, view.sharp > 0); view.fire(a); }, () => view.phase === 'ride');
+  else { const x = seat === 'front' ? 100 : -100; game.fire = crossbowControls($('roof'), seat, input, view, { fire: a => { play('shoot', x, view.sharp > 0 && !view.basic); view.fire(a); }, hook: () => play('hook', x) }); }
   awake(); return game;
 }
 function leave(why) {
@@ -189,6 +214,13 @@ async function startJoin(code, seat, id = randomId()) {
   } catch { busy(false); say('This browser could not join the game. Try an up-to-date Chrome, Edge or Safari.'); }
 }
 $('host').onclick = () => { startSound(); startHost(); };
+/* practising alone needs no code and no connection */
+$('practice').onclick = () => {
+  startSound(); say(''); const world = new World(), input = emptyInput(), g = enter('inside', 'Practice', input); world.startPractice(true); world.sit('inside', input); g.solo = true;
+  let last = performance.now(); g.stop = ticker(1000 / NET.updatesPerSecond, () => { const t = performance.now(); world.input('inside', input); world.step(Math.min(1, (t - last) / 1000)); last = t; g.view.apply(JSON.parse(JSON.stringify(world.state({ front: { on: true }, back: { on: true }, inside: { on: true } })))); });
+};
+$('camp').onclick = () => game?.world?.toCamp();
+$('calm').onclick = () => game?.world?.startPractice(false);
 $('code').oninput = () => { const c = cleanCode($('code').value); if (c !== $('code').value) $('code').value = c; };
 $('joinform').onsubmit = e => {
   e.preventDefault(); startSound(); const code = cleanCode($('code').value);
@@ -214,34 +246,40 @@ function stage() {
       $('overs').textContent = `Wolves stopped: ${o.kills | 0}. ${PARTS[worst] ? `The ${PARTS[worst].toLowerCase()} took the most damage.` : ''}`; play(o.won ? 'won' : 'lost');
     }
   }
+  $('camp').hidden = !(hosting && p === 'ride' && v.practice);
   if (p === 'story') { const n = panelAt(v.storyT); if (n !== storyPanel) { storyPanel = n; $('storyp').textContent = TEXT[n]; play('page'); } }
   const show = p === 'ride' && v.banner > 0; $('banner').hidden = !show;
-  if (show) { $('banner').querySelector('h2').textContent = `Night ${v.night}`; $('banner').querySelector('p').textContent = v.night === NIGHTS.count ? 'The castle gate is close' : v.night === 1 ? 'Into the Hollowwood' : 'The howls are getting closer'; }
+  if (show) { $('banner').querySelector('h2').textContent = `Night ${v.night}`; $('banner').querySelector('p').textContent = v.practice ? '' : v.night === NIGHTS.count ? 'The castle gate is close' : v.night === 1 ? 'Into the Hollowwood' : 'The howls are getting closer'; }
 }
 /* what the shooters need to know: the wagon's health, the loot, and what is loaded */
 let hudKey = '';
 function hud() {
-  const v = game.view, key = [v.hp.map(Math.ceil), v.stash, v.sharp].join('|'); if (key === hudKey) return; hudKey = key;
+  const v = game.view, down = v.down[v.mine], key = [v.hp.map(Math.ceil), v.sharp, v.basic, v.crew].join('|'); const tip = v.hooked || !v.loot.length ? '' : matchMedia('(pointer:coarse)').matches ? 'Tap the glowing loot to grab it' : 'Click the glowing loot, or right-click, to grab it'; $('tip').hidden = !tip; if (tip && $('tip').textContent !== tip) $('tip').textContent = tip; $('downbox').hidden = !(down > 0 && v.phase === 'ride'); if (down > 0) $('downbox').querySelector('span').textContent = `Back up in ${Math.ceil(down)}`; if (key === hudKey) return; hudKey = key;
   if (!$('health').children.length) for (const n of [...PARTS]) { const a = document.createElement('span'), i = document.createElement('i'); a.textContent = n; i.append(document.createElement('u')); $('health').append(a, i); }
   $('health').querySelectorAll('u').forEach((u, i) => { u.style.width = v.hp[i] + '%'; u.style.background = partColour(v.hp[i]); });
-  $('ammo').className = v.sharp > 0 ? 'sharp' : ''; $('ammo').querySelector('span').textContent = v.sharp > 0 ? 'Sharp bolts' : 'Basic bolts'; $('ammo').querySelector('b').textContent = v.sharp > 0 ? v.sharp : 'Endless';
+  const crew = v.crew[v.mine], u = $('you').querySelector('u'); u.style.width = crew + '%'; u.style.background = partColour(crew);
+  const [basic, sharp] = $('ammo').children, onSharp = v.sharp > 0 && !v.basic; basic.className = onSharp ? '' : 'on'; sharp.className = onSharp ? 'on' : ''; sharp.querySelector('b').textContent = v.sharp; basic.setAttribute('aria-pressed', !onSharp); sharp.setAttribute('aria-pressed', onSharp);
 }
+function load(basic) { if (!game || game.keeper) return; game.view.basic = basic; game.input.basic = basic ? 1 : 0; play('swap'); }
+$('ammo').onclick = e => { const b = e.target.closest('button'); if (b) load(b.dataset.ammo === '0'); };
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === '1') load(true); if (e.key === '2') load(false); });
 /* sounds for what just happened */
 function hear() {
   const v = game.view, me = game.seat;
   for (const e of v.news.splice(0)) {
     if (e.k === 'bump') play('rock'); else if (e.k === 'bite') play('bite', e.part ? 150 : -150, v.wolves.get(e.w)?.k === 'd'); else if (e.k === 'down') play('down', e.x, e.d === 'd');
-    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play(e.what ? 'potion' : 'bolts'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
+    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play('bolts'); else if (e.k === 'pour') play('potion'); else if (e.k === 'fork') play('fork'); else if (e.k === 'solved' && me !== 'inside') play('solved'); else if (e.k === 'star') play('ready'); else if (e.k === 'fell') play('fell'); else if (e.k === 'up') play('up'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
     game.keeper?.news(e);
   }
   for (const [x, sharp] of v.heard.splice(0)) play('shoot', x, sharp);
   for (const x of v.struck.splice(0)) play('hit', x);
-  steady(v, me === 'inside' && !game.keeper.peeking && v.phase === 'ride');
+  steady(v, me === 'inside' && !game.keeper?.peeking && v.phase === 'ride');
 }
 
 /* who is here, and how they are connected */
 let whoText = '';
 function who() {
+  if (game.solo) { $('who').textContent = 'No wolves, and loot arrives by itself'; whoText = ''; return; }
   const s = game.view.seats, rows = Object.entries(SEATS).map(([k, v]) => {
     const p = s[k], me = k === game.seat;
     const how = !p ? 'waiting' : !p.on ? 'reconnecting' : me && k === 'front' ? 'you, hosting' : (me ? 'you' : k === 'front' ? 'host' : 'here') + (p.ms != null ? `, ${p.via} ${p.ms} ms` : '');

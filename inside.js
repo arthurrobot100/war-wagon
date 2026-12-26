@@ -1,28 +1,39 @@
-// The wagon keeper's screen: the strip that always stays on top, Peek, and the room below it.
-import { PARTS, WAGON, MAKE, REPAIR } from './rules.js';
-import { cabin, fit, partColour } from './looks.js';
+// The wagon keeper's screen: the strip that always stays on top, Peek, and three workbenches.
+// One bench is open at a time. The others wait exactly as they were left.
+import { PARTS, WAGON, REPAIR } from './rules.js';
+import { partColour } from './looks.js';
 import { drawRoof } from './roof.js';
 import { play } from './sounds.js';
+import { dwarvesBench } from './bench-dwarves.js';
+import { potionsBench } from './bench-potions.js';
+import { runesBench } from './bench-runes.js';
 
 export function insideScreen(root, input) {
-  let peeking = false, noteT = 0;
-  const $ = q => root.querySelector(q), parts = [...root.querySelectorAll('[data-part]')], peek = $('#peek'), cv = $('#room'), note = $('#note'), road = $('#road i'), makes = [...root.querySelectorAll('[data-make]')];
-  let view = null, tapped = [];
+  let peeking = false, open = 0, noteT = 0, view = null, tapped = [];
+  const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], parts = $$('[data-part]'), peek = $('#peek'), cv = $('#room'), note = $('#note'), road = $('#road i'), tabs = $$('[data-bench]'), rooms = $$('.bench');
+  const benches = [dwarvesBench(rooms[0], input), potionsBench(rooms[1], input), runesBench(rooms[2], input)];
+  const say = t => { note.textContent = t; noteT = 3.5; };
   parts.forEach((b, i) => b.onclick = () => {
     const t = performance.now(); tapped = tapped.filter(x => t - x < 1000);
     if (view?.hp[i] < WAGON.health && tapped.length < REPAIR.tapsPerSecond + 1) { tapped.push(t); input.taps[i]++; play('hammer'); }
     b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
   });
-  makes.forEach((b, i) => b.onclick = () => { const m = i ? MAKE.potion : MAKE.bolts; if (view && view.stash[m.needs] >= m.costs) input.make[i]++; else { play('no'); say(i ? 'Not enough herbs' : 'Not enough silver'); } });
-  const say = t => { note.textContent = t; noteT = 3; };
-  const setPeek = p => { peeking = p; peek.setAttribute('aria-pressed', p); $('#peek span').textContent = p ? 'Back in' : 'Peek'; cv.setAttribute('aria-label', p ? 'The view outside the wagon' : 'Inside the wagon'); };
-  peek.onclick = () => setPeek(!peeking); setPeek(false);
+  function show() {
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', !peeking && i === open)); rooms.forEach((r, i) => { r.hidden = peeking || i !== open; }); cv.hidden = !peeking;
+    peek.setAttribute('aria-pressed', peeking); $('#peek span').textContent = peeking ? 'Back in' : 'Peek';
+  }
+  tabs.forEach((b, i) => b.onclick = () => { open = i; peeking = false; play('swap'); show(); }); peek.onclick = () => { peeking = !peeking; show(); }; show();
+  const text = (e, t) => { if (e.textContent !== String(t)) e.textContent = t; };
   return {
-    get peeking() { return peeking; },
+    get peeking() { return peeking; }, benches,
     news(e) {
+      const who = e.who === 'front' ? 'front' : 'back';
       if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a knock`);
-      if (e.k === 'grab') say(['Silver', 'Herbs', 'A moonstone'][e.l] + ' came aboard');
-      if (e.k === 'made') say(e.what ? 'Potion poured: every part is stronger' : 'Sharp bolts sent up to the roof');
+      if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+      if (e.k === 'made') say('Sharp bolts sent up to the roof'); if (e.k === 'star') say('A dwarf earned a star');
+      if (e.k === 'pour') say(['Every part is mended a little', 'The crossbows are firing faster', 'The wolves are slowed by frost'][e.what]);
+      if (e.k === 'fork') say('A fork is coming. Check the runes'); if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road');
+      if (e.k === 'fell') say(`The ${who} shooter is down!`); if (e.k === 'up') say(`The ${who} shooter is back up`);
     },
     draw(v, dt) {
       view = v;
@@ -32,11 +43,14 @@ export function insideScreen(root, input) {
         b.querySelector('small').textContent = hp >= WAGON.health ? 'Good' : hp + '%'; const badge = b.querySelector('em'); if (badge) { badge.hidden = !n; badge.textContent = n + (n === 1 ? ' wolf' : ' wolves'); }
         b.setAttribute('aria-label', `${PARTS[i]}: ${hp} percent${n ? `, ${n} wolves` : ''}. Tap to repair`);
       });
-      $('#mfront').classList.toggle('off', !v.seats.front?.on); $('#mback').classList.toggle('off', !v.seats.back?.on); road.style.width = (v.road * 100).toFixed(1) + '%';
-      makes.forEach((b, i) => { const m = i ? MAKE.potion : MAKE.bolts, have = v.stash[m.needs], t = `${Math.min(have, 99)} ${i ? 'herbs' : 'silver'}, needs ${m.costs}`; b.classList.toggle('ready', have >= m.costs); const e = b.querySelector('small'); if (e.textContent !== t) e.textContent = t; });
-      const ms = $('#moon'); if (ms.textContent !== String(v.stash[2])) ms.textContent = v.stash[2];
-      if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = '';
-      if (peeking) drawRoof(cv, v, 'inside'); else { const [g, w, h] = fit(cv); if (w && h) cabin(g, w, h, v.dist, v.jolt); }
+      [['#mfront', 'front', 0], ['#mback', 'back', 1]].forEach(([q, k, i]) => { const m = $(q), t = v.down[i] > 0 ? 'Down!' : Math.round(v.crew[i]) + '%'; m.classList.toggle('off', !v.seats[k]?.on); m.classList.toggle('down', v.down[i] > 0 || v.crew[i] < 35); text(m, t); });
+      road.style.width = (v.road * 100).toFixed(1) + '%';
+      benches[0].status(v).forEach((n, i) => text(tabs[0].querySelectorAll('b')[i], n)); tabs[1].querySelector('.mini i').style.width = benches[1].status() * 100 + '%'; tabs[1].classList.toggle('alert', benches[1].status() >= 1 && v.stash[1] >= 2);
+      const f = benches[2].status(v); text(tabs[2].querySelector('small'), f == null ? v.fork?.solved ? 'Solved' : 'Asleep' : `Fork: ${f}s`); tabs[2].classList.toggle('alert', f != null);
+      $$('[data-have]').forEach((e, i) => text(e, v.stash[i]));
+      const boost = v.haste > 0 ? `Fast crossbows: ${Math.ceil(v.haste)}s` : v.frost > 0 ? `Frost: ${Math.ceil(v.frost)}s` : '';
+      if (noteT > 0) noteT -= dt; if (noteT <= 0) text(note, boost || (peeking ? 'Tap Back in when you have seen enough' : benches[open].hint));
+      if (peeking) drawRoof(cv, v, 'inside'); else benches[open].draw(v);
     },
   };
 }

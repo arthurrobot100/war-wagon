@@ -1,0 +1,42 @@
+// The runes bench: a small number puzzle for each fork. Solve it in time for the safe road.
+import { INK, box, line, fit } from './looks.js';
+import { play } from './sounds.js';
+
+const N = 5, clue = a => { const o = []; let n = 0; for (const v of [...a, 0]) if (v === 1) n++; else if (n) { o.push(n); n = 0; } return o.length ? o : [0]; };
+const ALL = Array.from({ length: 1 << N }, (_, m) => Array.from({ length: N }, (_, i) => m >> i & 1)), col = (g, c) => g.map(r => r[c]);
+/* Can it be finished by logic alone, one line at a time? If not, deal another. */
+function fair(rows, cols) {
+  const g = Array.from({ length: N }, () => Array(N).fill(-1));
+  const push = (known, want) => { const fits = ALL.filter(a => String(clue(a)) === String(want) && a.every((v, i) => known[i] < 0 || known[i] === v)); return known.map((_, i) => fits.every(a => a[i] === fits[0][i]) ? fits[0][i] : -1); };
+  for (let moved = true; moved;) { moved = false; for (let i = 0; i < N; i++) { push(g[i], rows[i]).forEach((v, c) => { if (v !== g[i][c]) { g[i][c] = v; moved = true; } }); push(col(g, i), cols[i]).forEach((v, r) => { if (v !== g[r][i]) { g[r][i] = v; moved = true; } }); } }
+  return g.every(r => r.every(v => v >= 0));
+}
+export function puzzle() { for (;;) { const g = Array.from({ length: N }, () => Array.from({ length: N }, () => Math.random() < .58 ? 1 : 0)), rows = g.map(clue), cols = g.map((_, c) => clue(col(g, c))); if (rows.concat(cols).filter(c => c[0] === 0).length < 2 && fair(rows, cols)) return { rows, cols, answer: g }; } }
+
+export function runesBench(root, input) {
+  const cv = root.querySelector('canvas'), start = root.querySelector('#light'), why = root.querySelector('#runewhy'), modes = [...root.querySelectorAll('[data-mode]')], play1 = root.querySelector('#runeplay'), wait = root.querySelector('#runewait'), side = root.querySelector('#runeside');
+  let p = puzzle(), marks = Array.from({ length: N }, () => Array(N).fill(0)), id = 0, mode = 1, view = null, geo = null, brush = null, done = 0;
+  modes.forEach(b => b.onclick = () => { mode = +b.dataset.mode; modes.forEach(o => o.setAttribute('aria-pressed', o === b)); });
+  start.onclick = () => { if (view?.fork && view.stash[2] > 0) { input.light = view.fork.id; play('grab', 2); } else play('no'); };
+  const cell = e => { if (!geo) return null; const b = cv.getBoundingClientRect(), c = Math.floor((e.clientX - b.left - geo.x) / geo.s), r = Math.floor((e.clientY - b.top - geo.y) / geo.s); return r >= 0 && c >= 0 && r < N && c < N ? [r, c] : null; };
+  const paint = e => { const q = cell(e); if (!q || brush == null || done === id) return; if (marks[q[0]][q[1]] !== brush) { marks[q[0]][q[1]] = brush; play('mark'); check(); } };
+  cv.onpointerdown = e => { const q = cell(e); if (!q) return; try { cv.setPointerCapture(e.pointerId); } catch {} brush = marks[q[0]][q[1]] === mode ? 0 : mode; paint(e); }; cv.onpointermove = e => { if (brush != null) paint(e); }; cv.onpointerup = cv.onpointercancel = () => { brush = null; };
+  const on = a => a.map(v => v === 1 ? 1 : 0), rowOk = i => String(clue(on(marks[i]))) === String(p.rows[i]), colOk = i => String(clue(on(col(marks, i)))) === String(p.cols[i]);
+  function check() { if ([0, 1, 2, 3, 4].every(i => rowOk(i) && colOk(i)) && view?.fork) { done = view.fork.id; input.solved = done; play('solved'); } }
+  return {
+    get answer() { return p.answer; },
+    draw(v) {
+      view = v; const f = v.fork; if (f && f.id !== id) { id = f.id; p = puzzle(); marks = marks.map(r => r.map(() => 0)); done = f.solved ? id : 0; }
+      const open = !!f?.lit; play1.hidden = !open; wait.hidden = open; start.hidden = !f || open;
+      const text = !f ? v.way === 1 ? 'You are on the safe road' : v.way === 2 ? 'You are on the rough road: more wolves, more loot' : 'The runes are asleep. They wake when a fork is near' : v.stash[2] > 0 ? 'A fork is coming. Spend a moonstone to light the runes' : 'A fork is coming, but you need a moonstone'; if (why.textContent !== text) why.textContent = text; start.classList.toggle('ready', v.stash[2] > 0);
+      if (!open) return; const st = done === id ? 'Solved! The safe road is yours' : `Fork in ${Math.max(0, Math.ceil(f.left))} seconds`; if (side.textContent !== st) side.textContent = st;
+      const [g, w, h] = fit(cv); if (!w || !h) return; const s = Math.min(w / (N + 1.9), h / (N + 1.5)), ox = (w - s * (N + 1.9)) / 2 + s * 1.8, oy = (h - s * (N + 1.5)) / 2 + s * 1.4; geo = { s, x: ox, y: oy }; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${s * .4}px system-ui, sans-serif`;
+      for (let i = 0; i < N; i++) {
+        g.fillStyle = colOk(i) ? '#8a7d99' : '#f8efdc'; p.cols[i].forEach((n, k, a) => g.fillText(n, ox + (i + .5) * s, oy - s * (.32 + (a.length - 1 - k) * .42))); g.fillStyle = rowOk(i) ? '#8a7d99' : '#f8efdc'; p.rows[i].forEach((n, k, a) => g.fillText(n, ox - s * (.35 + (a.length - 1 - k) * .48), oy + (i + .53) * s));
+        for (let c = 0; c < N; c++) { const x = ox + c * s, y = oy + i * s, m = marks[i][c]; box(g, INK, x + 1, y + 1, s - 2, s - 2, s * .12); box(g, m === 1 ? done === id ? '#8df0a0' : '#ffd77a' : '#d8d2e0', x + 3, y + 3, s - 6, s - 6, s * .1); if (m === 2) { line(g, '#6d5f7d', s * .07, x + s * .32, y + s * .32, x + s * .68, y + s * .68); line(g, '#6d5f7d', s * .07, x + s * .68, y + s * .32, x + s * .32, y + s * .68); } }
+      }
+    },
+    get hint() { return 'Numbers show how many squares in a row to fill, in order'; },
+    status: v => v.fork && !v.fork.solved ? Math.max(0, Math.ceil(v.fork.left)) : null,
+  };
+}

@@ -13,6 +13,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
+<script type="importmap">
+{"imports":{"./rules.js":"./rules.js?v=2","./connect.js":"./connect.js?v=2","./world.js":"./world.js?v=2","./roof.js":"./roof.js?v=2","./inside.js":"./inside.js?v=2","./looks.js":"./looks.js?v=2","./story.js":"./story.js?v=2","./sounds.js":"./sounds.js?v=2"}}
+</script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -41,8 +44,14 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 #bar button{min-height:44px;padding:6px 14px;font-size:15px}
 #roof{flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair}
 #quiet{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--lamp);border-radius:12px;padding:14px 20px;text-align:center;width:max-content;max-width:88vw;z-index:5}
-#invite{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--panel);border-radius:16px;padding:14px 22px;text-align:center;width:min(440px,92vw);z-index:4}
-#invite .code{display:block;font-size:clamp(40px,11vw,58px);letter-spacing:.14em;color:var(--lamp);user-select:text;-webkit-user-select:text}#invite p{margin:2px 0 0;color:var(--soft)}
+.over{position:fixed;inset:0;display:grid;place-items:end center;padding:20px;padding-bottom:max(24px,env(safe-area-inset-bottom));z-index:4;pointer-events:none}.over>*{pointer-events:auto}
+.sheet{background:var(--panel);border-radius:16px;padding:16px 24px;text-align:center;width:min(560px,100%)}.sheet p{margin:6px 0 14px;color:var(--soft)}.sheet .code{display:block;font-size:clamp(40px,10vw,58px);letter-spacing:.14em;color:var(--lamp);user-select:text;-webkit-user-select:text}
+.sheet .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#overbox{place-items:center}#campbox{place-items:start center;padding-top:calc(66px + env(safe-area-inset-top))}#campbox .sheet{width:min(400px,100%);padding:12px 20px}#campbox .sheet p{margin:2px 0 10px}#overbox h2{font-size:36px}
+#storybox .sheet p{font-size:clamp(19px,2.6vw,25px);line-height:1.4;color:var(--paper);min-height:2.8em;margin:4px 0 10px}#storybox .sheet{width:min(720px,100%)}
+#banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;z-index:3;text-shadow:0 3px 0 #0009,0 0 18px #000}#banner h2{font-size:clamp(38px,8vw,72px)}#banner p{margin:4px;font-size:20px}
+#hud{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none;z-index:2}
+#hud>div{background:#1a1526dd;border-radius:12px;padding:10px 14px}#ammo{border:3px solid #ffe9a0;min-width:148px;text-align:center}#ammo b{display:block;font-size:34px;line-height:1.1}#ammo.sharp{border-color:#8fdcff}#ammo.sharp b{color:#bfeaff}
+#health{display:grid;grid-template-columns:auto 110px;gap:4px 10px;align-items:center;font-size:15px}#health i{height:10px;border-radius:5px;background:#4a3a5c;overflow:hidden}#health i u{display:block;height:100%}
 #inside{flex:1;min-height:0;display:flex;flex-direction:column}
 #strip{display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:24px 14px 12px;background:var(--panel)}
 #wagon{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:10px solid #c9b28a;border-radius:8px 8px 4px 4px}
@@ -51,6 +60,9 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 .man{position:absolute;top:-24px;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}.man.off{background:none!important;border:2px dashed var(--soft)}#mback{left:12%;background:#4a9be0}#mfront{right:12%;background:#f2952e}
 #peek{width:104px;background:var(--go);color:#fff;display:grid;place-items:center;align-content:center;gap:4px;margin-top:10px}#peek svg{width:44px}
 #road{grid-column:1/-1;height:8px;border-radius:4px;background:#5a4a68;overflow:hidden}#road i{display:block;height:100%;width:0;background:var(--lamp)}
+#wagon button{position:relative}#wagon em{position:absolute;right:6px;bottom:6px;background:#c93a3a;border:2px solid var(--ink);border-radius:12px;padding:0 9px;font-size:14px;font-style:normal;white-space:nowrap}
+#wagon .low{animation:low .7s infinite alternate}@keyframes low{to{filter:brightness(1.5)}}
+#makes{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;padding:10px 14px;background:var(--panel)}#makes button{opacity:.65}#makes button.ready{opacity:1;background:var(--go);color:#fff}#makes small{display:block;font-weight:500}#makes div{display:grid;place-content:center;text-align:center;font-size:15px;color:var(--soft)}#moon{font-size:22px;color:#cfc0ff}
 #say{display:flex;gap:4px 16px;flex-wrap:wrap;min-height:34px;align-items:center;padding:4px 14px;background:var(--panel);font-size:16px}#hint{color:var(--lamp)}
 #room{flex:1;min-height:0;width:100%}
 @media(max-width:480px){#wagon button{font-size:16px;min-height:62px}#peek{width:82px;padding:6px}#via{display:none}}
@@ -78,33 +90,41 @@ fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:1fr
 </div></main>
 
 <div id="game" hidden>
-  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="full" hidden>Full screen</button><button id="leave">Leave</button></div>
+  <div id="bar"><b class="code" id="barcode"></b><div id="who"></div><button id="snd">Sound on</button><button id="full" hidden>Full screen</button><button id="leave">Leave</button></div>
   <canvas id="roof" aria-label="The wagon on the road. Move to aim, press to fire."></canvas>
   <section id="inside" hidden>
     <div id="strip">
       <div id="wagon"><i class="man off" id="mback"></i><i class="man off" id="mfront"></i>
-        <button data-part="0">Back<small>Good</small></button><button data-part="1">Middle<small>Good</small></button><button data-part="2">Front<small>Good</small></button></div>
+        <button data-part="0">Back<small>Good</small><em hidden></em></button><button data-part="1">Middle<small>Good</small></button><button data-part="2">Front<small>Good</small><em hidden></em></button></div>
       <button id="peek" aria-pressed="false"><svg viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="3" fill="#26305c" stroke="#fff" stroke-width="3"/><path d="M22 2v26" stroke="#fff" stroke-width="3"/></svg><span>Peek</span></button>
       <div id="road" aria-hidden="true"><i></i></div>
     </div>
-    <div id="say"><span id="hint" hidden>Tap a damaged part to repair it</span><span id="note" role="status"></span></div>
+    <div id="say"><span id="note" role="status"></span></div>
     <canvas id="room" aria-label="Inside the wagon"></canvas>
+    <div id="makes"><button data-make="0">Make sharp bolts<small>0 silver, needs 3</small></button><button data-make="1">Brew a mending potion<small>0 herbs, needs 3</small></button><div><b id="moon">0</b>moonstones</div></div>
   </section>
-  <div id="invite" hidden><span>Join code</span><b class="code" id="bigcode"></b><p id="invitep"></p></div>
+  <div id="hud" hidden><div id="health"></div><div id="ammo"><span></span><b></b></div></div>
+  <div id="banner" hidden><h2></h2><p></p></div>
+  <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div class="row" id="camprow"><button class="go" id="setoff">Set off</button></div></div></div>
+  <div class="over" id="storybox" hidden><div class="sheet"><p id="storyp" role="status"></p><div class="row"><button id="skip">Skip the story</button></div></div></div>
+  <div class="over" id="overbox" hidden><div class="sheet"><h2 id="overh"></h2><p id="overp"></p><p id="overs"></p><div class="row" id="overrow"><button class="go" id="again">Ride again</button><button id="tocamp">Back to camp</button></div><p id="overw">Waiting for the host to choose</p></div></div>
   <div id="quiet" role="status" hidden>Lost the host. Trying to reconnect.</div>
 </div>
 
 <script type="module">
-import { NET, SEATS } from './rules.js';
+import { NET, SEATS, PARTS, NIGHTS } from './rules.js';
 import { host, join, newCode, cleanCode, randomId, ticker } from './connect.js';
-import { World, View, emptyInput } from './world.js';
+import { World, View, emptyInput, endText } from './world.js';
 import { drawRoof, crossbowControls } from './roof.js';
 import { insideScreen } from './inside.js';
+import { drawCamp, drawStory, panelAt, TEXT } from './story.js';
+import { startSound, toggleSound, soundOn, play, steady } from './sounds.js';
+import { partColour } from './looks.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let game = null;                       // {seat, view, input, draw, fire, net, stop}
-const backdrop = new View('inside'); backdrop.seats = { front: { on: 1 }, back: { on: 1 } };
+const backdrop = new View('inside'); backdrop.seats = { front: { on: 1 }, back: { on: 1 } }; backdrop.phase = 'story';
 
 function say(t, ok) { $('msg').textContent = t; $('msg').className = ok ? 'ok' : ''; }
 function busy(b) { $('host').disabled = $('join').disabled = b; }
@@ -116,13 +136,13 @@ function enter(seat, code, input) {
   const view = new View(seat);
   game = { seat, code, view, input };
   $('menu').hidden = $('bg').hidden = true; $('game').hidden = false; $('quiet').hidden = true; $('barcode').textContent = code;
-  $('inside').hidden = seat !== 'inside'; $('roof').hidden = seat === 'inside'; $('invite').hidden = true;
-  if (seat === 'inside') game.draw = insideScreen($('inside'), input);
-  else { game.fire = crossbowControls($('roof'), seat, input, a => view.bolt(seat, a)); game.draw = () => drawRoof($('roof'), view, seat); }
+  screen = '';
+  if (seat === 'inside') game.keeper = insideScreen($('inside'), input);
+  else game.fire = crossbowControls($('roof'), seat, input, a => { play('shoot', seat === 'front' ? 100 : -100, view.sharp > 0); view.fire(a); }, () => view.phase === 'ride');
   awake(); return game;
 }
 function leave(why) {
-  game?.stop?.(); game?.net?.leave?.(); game?.net?.close?.(); game = null; store.set('ww-host', null); store.set('ww-join', null);
+  steady({ hp: [100], phase: '', moving: false }); game?.stop?.(); game?.net?.leave?.(); game?.net?.close?.(); game = null; store.set('ww-host', null); store.set('ww-join', null);
   $('menu').hidden = $('bg').hidden = false; $('game').hidden = true; busy(false); say(why || '');
 }
 $('leave').onclick = () => leave();
@@ -142,7 +162,7 @@ async function startHost(saved) {
   let net;
   try { net = await host(code, { status() {}, join: (seat, i) => world.sit(seat, i), input: (seat, i) => world.input(seat, i) }); }
   catch { busy(false); say('This browser could not start the game. Try an up-to-date Chrome, Edge or Safari.'); return; }
-  const g = enter('front', code, input); g.net = net; $('bigcode').textContent = code;
+  const g = enter('front', code, input); g.net = net; g.world = world; $('bigcode').textContent = code;
   let last = performance.now(), lastSave = 0;
   g.stop = ticker(1000 / NET.updatesPerSecond, () => {
     const t = performance.now(); let dt = Math.min(2, (t - last) / 1000); last = t;
@@ -155,7 +175,7 @@ async function startJoin(code, seat, id = randomId()) {
   busy(true); say('Looking for the wagon', true);
   const input = emptyInput();
   const fail = why => {
-    const text = { taken: `Someone is already in that place. Pick the other one.`, nobody: 'No wagon found with that code. Check it and make sure the host still has the game open.', offline: 'Could not reach the internet relay. Check your connection and try again.', closed: 'The host ended the game.' }[why];
+    const text = { taken: `Someone is already in that place. Pick the other one.`, nobody: 'No wagon found with that code. Check it and make sure the host still has the game open.', offline: 'Could not reach the internet relay. Check your connection and try again.', closed: 'The host ended the game.', version: 'The game has been updated. Reload this page, and ask the host to reload too.' }[why];
     leave(text);
   };
   let net;
@@ -168,13 +188,56 @@ async function startJoin(code, seat, id = randomId()) {
     if (game) game.net = net;
   } catch { busy(false); say('This browser could not join the game. Try an up-to-date Chrome, Edge or Safari.'); }
 }
-$('host').onclick = () => startHost();
+$('host').onclick = () => { startSound(); startHost(); };
 $('code').oninput = () => { const c = cleanCode($('code').value); if (c !== $('code').value) $('code').value = c; };
 $('joinform').onsubmit = e => {
-  e.preventDefault(); const code = cleanCode($('code').value);
+  e.preventDefault(); startSound(); const code = cleanCode($('code').value);
   if (code.length < 5) { say('Type the five-character code from the host\'s screen.'); $('code').focus(); return; }
   startJoin(code, document.querySelector('[name=seat]:checked').value);
 };
+
+$('setoff').onclick = () => game?.world?.setOff(); $('skip').onclick = () => game?.world?.skipStory(); $('again').onclick = () => game?.world?.again(); $('tocamp').onclick = () => game?.world?.toCamp();
+const sndText = () => { $('snd').textContent = soundOn() ? 'Sound on' : 'Sound off'; }; sndText(); $('snd').onclick = () => { toggleSound(); sndText(); };
+addEventListener('pointerdown', () => { if (game) startSound(); });
+
+/* which screen shows, following the wagon's phase */
+let screen = '', storyPanel = -1;
+function stage() {
+  const v = game.view, p = v.phase, hosting = !!game.world;
+  if (p !== screen) {
+    screen = p; const riding = p === 'ride' || p === 'over', keeper = game.seat === 'inside'; storyPanel = -1;
+    $('inside').hidden = !(riding && keeper); $('roof').hidden = riding && keeper; $('hud').hidden = !(riding && !keeper);
+    $('campbox').hidden = p !== 'camp'; $('storybox').hidden = p !== 'story'; $('overbox').hidden = p !== 'over';
+    $('campcode').hidden = $('camprow').hidden = !hosting; $('skip').hidden = !hosting; $('overrow').hidden = !hosting; $('overw').hidden = hosting;
+    if (p === 'over' && v.over) {
+      const o = v.over, t = endText(o), worst = (o.hurt || []).indexOf(Math.max(...(o.hurt || [0]))); $('overh').textContent = t.title; $('overp').textContent = t.text;
+      $('overs').textContent = `Wolves stopped: ${o.kills | 0}. ${PARTS[worst] ? `The ${PARTS[worst].toLowerCase()} took the most damage.` : ''}`; play(o.won ? 'won' : 'lost');
+    }
+  }
+  if (p === 'story') { const n = panelAt(v.storyT); if (n !== storyPanel) { storyPanel = n; $('storyp').textContent = TEXT[n]; play('page'); } }
+  const show = p === 'ride' && v.banner > 0; $('banner').hidden = !show;
+  if (show) { $('banner').querySelector('h2').textContent = `Night ${v.night}`; $('banner').querySelector('p').textContent = v.night === NIGHTS.count ? 'The castle gate is close' : v.night === 1 ? 'Into the Hollowwood' : 'The howls are getting closer'; }
+}
+/* what the shooters need to know: the wagon's health, the loot, and what is loaded */
+let hudKey = '';
+function hud() {
+  const v = game.view, key = [v.hp.map(Math.ceil), v.stash, v.sharp].join('|'); if (key === hudKey) return; hudKey = key;
+  if (!$('health').children.length) for (const n of [...PARTS]) { const a = document.createElement('span'), i = document.createElement('i'); a.textContent = n; i.append(document.createElement('u')); $('health').append(a, i); }
+  $('health').querySelectorAll('u').forEach((u, i) => { u.style.width = v.hp[i] + '%'; u.style.background = partColour(v.hp[i]); });
+  $('ammo').className = v.sharp > 0 ? 'sharp' : ''; $('ammo').querySelector('span').textContent = v.sharp > 0 ? 'Sharp bolts' : 'Basic bolts'; $('ammo').querySelector('b').textContent = v.sharp > 0 ? v.sharp : 'Endless';
+}
+/* sounds for what just happened */
+function hear() {
+  const v = game.view, me = game.seat;
+  for (const e of v.news.splice(0)) {
+    if (e.k === 'bump') play('rock'); else if (e.k === 'bite') play('bite', e.part ? 150 : -150, v.wolves.get(e.w)?.k === 'd'); else if (e.k === 'down') play('down', e.x, e.d === 'd');
+    else if (e.k === 'grab') play('grab', e.l); else if (e.k === 'made') play(e.what ? 'potion' : 'bolts'); else if (e.k === 'fix' && me !== 'inside') play('hammer'); else if (e.k === 'night') play('howl');
+    game.keeper?.news(e);
+  }
+  for (const [x, sharp] of v.heard.splice(0)) play('shoot', x, sharp);
+  for (const x of v.struck.splice(0)) play('hit', x);
+  steady(v, me === 'inside' && !game.keeper.peeking && v.phase === 'ride');
+}
 
 /* who is here, and how they are connected */
 let whoText = '';
@@ -186,17 +249,19 @@ function who() {
   }), t = JSON.stringify(rows.map(r => [r.text, r.off]));
   if (t === whoText) return; whoText = t;
   $('who').replaceChildren(...rows.map(r => { const e = document.createElement('span'), d = document.createElement('i'); e.className = r.off ? 'off' : ''; e.style.setProperty('--c', r.v.colour); e.append(d, r.text); return e; }));
-  if (game.seat === 'front') {
-    const missing = ['back', 'inside'].filter(k => !s[k]).map(k => SEATS[k].name.toLowerCase());
-    $('invite').hidden = !missing.length; $('invitep').textContent = 'Still waiting for: ' + missing.join(' and ');
-  }
+  const missing = ['front', 'back', 'inside'].filter(k => !s[k]?.on), names = missing.map(k => SEATS[k].name.toLowerCase()).join(' and ');
+  $('campp').textContent = missing.length ? `Still waiting for: ${names}` : game.world ? 'Everyone is here.' : 'Everyone is here. The host can set off.';
+  $('setoff').textContent = missing.length ? 'Set off without them' : 'Set off'; $('setoff').className = missing.length ? '' : 'go';
 }
 
 let last = performance.now(), whoAt = 0;
 function frame(t) {
   const dt = Math.min(.1, (t - last) / 1000); last = t;
-  if (game) { game.fire?.(dt); game.view.step(dt, game.input); game.draw(game.view, dt); if (t - whoAt > 500) { whoAt = t; who(); } }
-  else { backdrop.step(dt, { aim: .35 }); drawRoof($('bg'), backdrop, 'inside'); }
+  if (game) {
+    const v = game.view, p = v.phase; game.fire?.(dt); v.step(dt, game.input); stage(); hear();
+    if (p === 'camp') drawCamp($('roof'), v); else if (p === 'story') drawStory($('roof'), v); else if (game.keeper) game.keeper.draw(v, dt); else { drawRoof($('roof'), v, game.seat); hud(); }
+    if (t - whoAt > 500) { whoAt = t; who(); }
+  } else { backdrop.step(dt, { aim: .15 }); backdrop.clock = t / 1000; drawRoof($('bg'), backdrop, 'inside'); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -4,7 +4,7 @@
 // link to the host. If the home network will not allow that, the relay carries the game instead,
 // so everyone can still play. Relay messages are encrypted with a key made from the join code.
 import mqtt from './vendor/mqtt.js';
-import { NET, SEATS } from './rules.js';
+import { NET, SEATS, VERSION } from './rules.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0 or 1: easy to mix up
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -110,6 +110,7 @@ export async function host(code, on) {
     let p = players.get(d.id);
     if (d.k === 'hello') {
       if (d.seat !== 'back' && d.seat !== 'inside') return;
+      if (d.v !== VERSION) { relay.send(d.id, { k: 'version' }); return; }
       const other = inSeat(d.seat);
       if (other && other.id !== d.id) {
         if (now() - other.heard < NET.quietAfter) { relay.send(d.id, { k: 'taken' }); return; }
@@ -169,12 +170,13 @@ export async function join(code, seat, id, input, on) {
     if (closed || !d || typeof d !== 'object') return;
     if (d.k === 'welcome') { heard = now(); if (stage !== 'in') { stage = 'in'; nextTry = now(); tries = 0; on.welcome(seat); } }
     else if (d.k === 'taken' && stage === 'finding') { on.fail('taken'); stop(); }
+    else if (d.k === 'version') { on.fail('version'); stop(); }
     else if (d.k === 'who') { if (now() - lastHello > 1) hello(); }
     else if (d.k === 'closed') { on.fail('closed'); stop(); }
     else if (d.k === 'answer' && direct && d.n === n) direct.pc.setRemoteDescription({ type: 'answer', sdp: String(d.sdp) }).catch(() => {});
     else if (d.k === 'state' && d.q > lastQ) { lastQ = d.q; heard = now(); hostTime = d.q; hostAt = Date.now(); if (stage === 'in') on.state(d.s); }
   }
-  function hello() { lastHello = now(); relay.send('host', { k: 'hello', id, seat, input: input() }); }
+  function hello() { lastHello = now(); relay.send('host', { k: 'hello', v: VERSION, id, seat, input: input() }); }
   async function tryDirect() {
     tries++; nextTry = now() + Math.min(60, 8 * tries); n++;
     try {

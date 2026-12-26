@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>War Wagon</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="A co-op game for three: two crossbows on the roof, one wagon keeper inside.">
 <meta name="theme-color" content="#171d42">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=8","./artifacts.js":"./artifacts.js?v=8","./connect.js":"./connect.js?v=8","./world.js":"./world.js?v=8","./view.js":"./view.js?v=8","./roof.js":"./roof.js?v=8","./inside.js":"./inside.js?v=8","./looks.js":"./looks.js?v=8","./story.js":"./story.js?v=8","./sounds.js":"./sounds.js?v=8","./bench-dwarves.js":"./bench-dwarves.js?v=8","./bench-potions.js":"./bench-potions.js?v=8","./bench-runes.js":"./bench-runes.js?v=8"}}
+{"imports":{"./rules.js":"./rules.js?v=9","./artifacts.js":"./artifacts.js?v=9","./connect.js":"./connect.js?v=9","./world.js":"./world.js?v=9","./view.js":"./view.js?v=9","./roof.js":"./roof.js?v=9","./inside.js":"./inside.js?v=9","./looks.js":"./looks.js?v=9","./story.js":"./story.js?v=9","./sounds.js":"./sounds.js?v=9","./bench-dwarves.js":"./bench-dwarves.js?v=9","./bench-potions.js":"./bench-potions.js?v=9","./bench-runes.js":"./bench-runes.js?v=9"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -251,7 +251,14 @@ $('joinform').onsubmit = e => {
 $('from').innerHTML = NIGHTS.list.map((n, i) => `<option value="${i + 1}">night ${i + 1}</option>`).join(''); $('setoff').onclick = () => game?.world?.setOff(+$('from').value); $('skip').onclick = () => game?.world?.skipStory(); $('again').onclick = () => game?.world?.again(); $('tocamp').onclick = () => game?.world?.toCamp();
 const sndText = () => { $('snd').textContent = soundOn() ? 'Sound on' : 'Sound off'; }; sndText(); $('snd').onclick = () => { toggleSound(); sndText(); };
 addEventListener('pointerdown', () => { if (game) startSound(); });
-for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, x => { if (game) x.preventDefault(); }, { passive: false });   // no pinching the page bigger in the middle of a fight
+/* Tablets: tapping fast must never zoom the page, and if it is zoomed anyway, snap it back. */
+const zoomed = () => (window.visualViewport?.scale || 1) > 1.02, view0 = document.querySelector('meta[name=viewport]'), normal = view0.content;
+for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, x => { if (game && !zoomed()) x.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', e => { if (game) e.preventDefault(); });
+for (const c of document.querySelectorAll('#game canvas')) c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+let snapping = 0;
+function snapBack() { if (!game || !zoomed() || performance.now() - snapping < 400) return; snapping = performance.now(); view0.content = 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1.01'; setTimeout(() => { view0.content = normal; scrollTo(0, 0); }, 60); }
+window.visualViewport?.addEventListener('resize', snapBack); setInterval(snapBack, 700);
 
 /* which screen shows, following the wagon's phase */
 let screen = '', storyPanel = -1;

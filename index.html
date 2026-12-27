@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=20","./artifacts.js":"./artifacts.js?v=20","./connect.js":"./connect.js?v=20","./world.js":"./world.js?v=20","./view.js":"./view.js?v=20","./roof.js":"./roof.js?v=20","./inside.js":"./inside.js?v=20","./looks.js":"./looks.js?v=20","./story.js":"./story.js?v=20","./ending.js":"./ending.js?v=20","./bots.js":"./bots.js?v=20","./sounds.js":"./sounds.js?v=20","./bench-dwarves.js":"./bench-dwarves.js?v=20","./bench-potions.js":"./bench-potions.js?v=20","./bench-runes.js":"./bench-runes.js?v=20"}}
+{"imports":{"./rules.js":"./rules.js?v=21","./artifacts.js":"./artifacts.js?v=21","./connect.js":"./connect.js?v=21","./world.js":"./world.js?v=21","./view.js":"./view.js?v=21","./roof.js":"./roof.js?v=21","./inside.js":"./inside.js?v=21","./looks.js":"./looks.js?v=21","./story.js":"./story.js?v=21","./ending.js":"./ending.js?v=21","./bots.js":"./bots.js?v=21","./sounds.js":"./sounds.js?v=21","./bench-dwarves.js":"./bench-dwarves.js?v=21","./bench-potions.js":"./bench-potions.js?v=21","./bench-runes.js":"./bench-runes.js?v=21"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -342,7 +342,7 @@ function hear() {
 }
 
 /* who is here, and how they are connected */
-let whoText = '';
+let whoText = '', botText = '';
 function who() {
   if (game.solo) { $('who').textContent = 'No wolves, and loot arrives by itself'; whoText = ''; return; }
   const s = game.view.seats, rows = Object.entries(SEATS).map(([k, v]) => {
@@ -356,7 +356,8 @@ function who() {
   const crewed = Object.values(s).some(p => p?.bot); $('campp').textContent = missing.length ? `Still waiting for: ${names}` : crewed ? 'Your crew is ready.' : game.world ? 'Everyone is here.' : 'Everyone is here. The host can start.';
   $('setoff').textContent = missing.length ? 'Ride out without them' : 'Ride out'; $('setoff').className = missing.length ? '' : 'go';
   if (!game.world) { $('bots').hidden = true; return; }
-  // the host can put a bot in any empty place
+  // the host can put a bot in any empty place. Redrawn only when the crew or the bots change, never for a new connection speed: that would close an open menu
+  const botKey = JSON.stringify([game.seat, game.code, game.bots, Object.keys(SEATS).map(k => [!!s[k]?.on, !!s[k]?.bot])]); if (botKey === botText) return; botText = botKey;
   const row = Object.keys(SEATS).filter(k => k !== game.seat && (!s[k]?.on || s[k].bot)).map(k => { const b = document.createElement('button'), on = !!game.bots[k]; b.dataset.bot = k; b.className = on ? 'on' : ''; b.textContent = on ? `${SEATS[k].short}: bot. Remove` : `Add a bot: ${SEATS[k].short.toLowerCase()}`; b.onclick = () => { game.bots = { ...game.bots, [k]: on ? 0 : 1 }; whoText = ''; }; return b; });
   if (crewed) { const l = document.createElement('select'); l.id = 'skill'; l.setAttribute('aria-label', 'How good the bots are'); l.innerHTML = SKILLS.map((k, i) => `<option value="${i}">${k.name}</option>`).join(''); l.value = game.skill; l.onchange = () => { game.skill = +l.value; }; row.push(l); }
   $('bots').hidden = !row.length; $('bots').replaceChildren(...row);

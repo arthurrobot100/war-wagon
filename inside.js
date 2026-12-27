@@ -9,7 +9,7 @@ import { potionsBench } from './bench-potions.js';
 import { runesBench } from './bench-runes.js';
 
 export function insideScreen(root, input) {
-  let peeking = false, open = 0, noteT = 0, view = null, tapped = [], warned = [false, false];
+  let peeking = false, open = 0, noteT = 0, view = null, tapped = [], warned = [false, false], wanted = [0, 0];
   const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], parts = $$('[data-part]'), peek = $('#peek'), cv = $('#room'), note = $('#note'), sayRow = $('#say'), road = $('#road i'), tabs = $$('[data-bench]'), rooms = $$('.bench');
   const benches = [dwarvesBench(rooms[0], input), potionsBench(rooms[1], input), runesBench(rooms[2], input)];
   const say = t => { note.textContent = t; noteT = 3.5; };
@@ -31,7 +31,7 @@ export function insideScreen(root, input) {
       if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a hit`);
       if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
       if (e.k === 'made') say(`${['', 'Sharp', 'Frost', 'Fire'][e.what]} bolts sent up to the roof`); if (e.k === 'healed') say('Both shooters are patched up and rested'); if (e.k === 'braced') say(`The ${PARTS[e.part].toLowerCase()} is fixed and braced`); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
-      if (e.k === 'pour') say(['Every part is patched up a little', 'The crossbows are firing faster', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
+      if (e.k === 'pour') say(['Every part is patched up', 'The crossbows are firing faster', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
       if (e.k === 'fork') { say('A fork is coming! Tap Runes to find the safe road'); noteT = 9; } if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road'); if (e.k === 'fire') say(`Fire at the ${PARTS[e.part].toLowerCase()}! Tap it out`); if (e.k === 'steal') say(`A bat stole ${['silver', 'herbs', 'a moonstone'][e.l]}! Shoot it to get it back`);
       if (e.k === 'lostscent') say(`They lost the scent of your ${LOOT[e.of]}`); if (e.k === 'found') { say(view?.practice ? `In a real run, ${e.n} wolves would be here now` : `${e.n} wolves followed your ${LOOT[e.of]} to the ${e.side > 0 ? 'front' : 'back'}!`); noteT = 6; }
       if (e.k === 'pack') say(e.side === 2 ? 'Packs are coming at both ends!' : `A pack is coming at the ${e.side > 0 ? 'front' : 'back'}!`); if (e.k === 'fell') say(`The ${who} shooter is down!`); if (e.k === 'up') say(`The ${who} shooter is back up`); if (e.k === 'boss') say('The vampire lord is here');
@@ -46,6 +46,8 @@ export function insideScreen(root, input) {
       });
       [['#mfront', 'front', 0], ['#mback', 'back', 1]].forEach(([q, k, i]) => { const m = $(q), t = v.down[i] > 0 ? 'Down!' : `${Math.round(v.crew[i])}%${v.energies[i] < .3 ? ' tired' : ''}`; m.classList.toggle('off', !v.seats[k]?.on); m.classList.toggle('down', v.down[i] > 0 || v.crew[i] < 35); text(m, t); });
       v.crew.forEach((c, i) => { if (c < 45 && !(v.down[i] > 0) && !warned[i] && v.seats[i ? 'back' : 'front']?.on) { warned[i] = true; say(`The ${i ? 'back' : 'front'} shooter is badly hurt! The healer can help`); noteT = 5; } if (c > 65) warned[i] = false; });
+      // what each shooter has left, right beside his health
+      [['#qfront', 0], ['#qback', 1]].forEach(([q, i]) => { const e = $(q), lack = v.needs(i); e.querySelectorAll('i').forEach((b, k) => { const n = v.ammo[i][k + 1]; b.hidden = !v.canMake(k + 1); text(b, n); b.classList.toggle('low', n < 4); b.classList.toggle('want', lack.includes(k + 1)); }); if (lack.length && !(wanted[i] > 0)) { wanted[i] = 9; say(`The ${i ? 'back' : 'front'} shooter needs ${lack.map(k => ['', 'Sharp', 'Frost', 'Fire'][k]).join(' and ')} bolts!`); noteT = 5; play('ready'); } wanted[i] = Math.max(0, wanted[i] - dt); });
       road.style.width = (v.road * 100).toFixed(1) + '%';
       const jobs = benches[0].status(v); jobs.forEach((j, i) => { const b = tabs[0].querySelectorAll('.gauge i')[i], w = Math.round(j.n * 100) + '%'; if (b.style.height !== w) b.style.height = w; b.parentNode.classList.toggle('ready', j.ready); }); tabs[0].classList.toggle('alert', jobs.some(j => j.ready)); tabs[1].querySelector('.mini i').style.width = benches[1].status() * 100 + '%'; tabs[1].classList.toggle('alert', benches[1].status() >= 1 && v.stash[1] >= 2);
       const f = benches[2].status(v); text(tabs[2].querySelector('small'), f != null ? `Fork in ${f}s` : v.charges.some(Boolean) ? 'Spell ready' : v.runes.some(Boolean) ? 'Half done' : v.fork?.solved ? 'Solved' : v.open('spells') ? 'Spells' : 'Asleep'); tabs[2].classList.toggle('urgent', f != null); tabs[2].classList.toggle('alert', f == null && v.charges.some(Boolean)); tabs[2].classList.toggle('last', f != null && f <= 15);

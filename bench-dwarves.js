@@ -14,13 +14,13 @@ const ICONS = [
 // the bar under a skill fills as the dwarf learns; a full skill shows a full bar
 const skills = (d, at) => `<span class="skills">${d.stars.map((n, i) => `<span class="sk${i}${i === at ? ' now' : ''}">${ICONS[i]}<b>${n}</b><i class="${n >= 3 ? 'top' : ''}"><u data-xp="${i}"></u></i></span>`).join('')}</span>`;
 
-const MAKES = [null, 'Sharp', 'Frost', 'Fire'], KNOWN = ['', 'hits hardest', 'nearly stops them', 'bursts on a crowd'];
+const MAKES = [null, 'Sharp', 'Frost', 'Fire'], KNOWN = ['', 'hit one thing hardest', 'nearly stop what they hit', 'blow up a whole crowd'];
 const ABOUT = [`${FORGE.gives} bolts for each crossbow`, `+${ABILITY.heals} health and full strength for both shooters`, `+${ABILITY.braces} to the weakest part, and nothing hurts it for ${ABILITY.bracedFor}s`];
 
 export function dwarvesBench(root, input) {
   let picked = 0, view = null, key = '';
-  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k]}: ${FORGE.costs[k]} silver</b><small>${KNOWN[k]}</small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}</b><span class="about">${ABOUT[at]}</span><button class="use" data-use="${at}"><i></i><b></b></button></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
-  const slots = [...root.querySelectorAll('.slot')], uses = [...root.querySelectorAll('[data-use]')], making = root.querySelector('.making'), kinds = [...root.querySelectorAll('[data-make]')];
+  root.innerHTML = `<div class="making" hidden><span>The forge makes</span>${[1, 2, 3].map(k => `<button data-make="${k}"><b>${MAKES[k]}: ${FORGE.costs[k]} silver</b><small></small></button>`).join('')}</div>` + DWARVES.stations.map((n, at) => `<div class="station"><div class="sign"><b>${ICONS[at]}${n}<em class="rate" data-rate="${at}"></em></b><span class="about">${ABOUT[at]}</span><button class="use" data-use="${at}"><i></i><b></b></button></div>${Array.from({ length: DWARVES.slots }, (_, k) => `<button class="slot" data-at="${at}" data-slot="${k}"></button>`).join('')}</div>`).join('');
+  const slots = [...root.querySelectorAll('.slot')], uses = [...root.querySelectorAll('[data-use]')], rates = [...root.querySelectorAll('[data-rate]')], making = root.querySelector('.making'), kinds = [...root.querySelectorAll('[data-make]')];
   kinds.forEach(b => b.onclick = () => { input.make = +b.dataset.make; play('swap'); });
   let usedAt = [0, 0, 0];
   const blocked = at => { if (at) return ''; const m = view.canMake(input.make) ? input.make : 1; return view.stash[0] < FORGE.costs[m] ? `Needs ${FORGE.costs[m]} silver` : Math.min(view.ammo[0][m], view.ammo[1][m]) >= FORGE.most ? `Roof is full of ${MAKES[m]}` : ''; };
@@ -33,6 +33,8 @@ export function dwarvesBench(root, input) {
     key = ''; draw(view);
   };
   const work = at => view.dwarves.filter(d => d.at === at && d.busy <= 0).reduce((n, d) => n + DWARVES.work[d.stars[at]], 0) * (1 + .25 * view.has('tea')) * (view.swift > 0 ? SPELLS.swiftTimes : 1);
+  /* how long a full charge takes there, with one dwarf added or taken away */
+  const wait = (at, plus, minus) => { const n = view.dwarves.filter(d => d.at === at && d !== minus).concat(plus || []).reduce((n, d) => n + DWARVES.work[d.stars[at]], 0) * (1 + .25 * view.has('tea')) * (view.swift > 0 ? SPELLS.swiftTimes : 1); return n ? `${Math.round(ABILITY.work[at] / n)}s` : 'never'; };
   function draw(v) {
     view = v; const k = JSON.stringify([picked, v.dwarves.map(d => [d.id, d.at, d.slot, d.busy > 0, d.stars])]);
     if (k !== key) {
@@ -45,14 +47,16 @@ export function dwarvesBench(root, input) {
       }
     }
     for (const b of slots) { const d = v.dwarves.find(d => d.at === +b.dataset.at && d.slot === +b.dataset.slot); if (d) b.querySelectorAll('[data-xp]').forEach((u, i) => { const w = Math.round(d.xp[i] * 100) + '%'; if (u.style.width !== w) u.style.width = w; }); }
-    making.hidden = !v.canMake(2); root.classList.toggle('four', !making.hidden); if (!v.canMake(input.make)) input.make = 1; kinds.forEach(b => { b.hidden = !v.canMake(+b.dataset.make); b.setAttribute('aria-pressed', +b.dataset.make === input.make); });
+    const mover = v.dwarves.find(d => d.id === picked);
+    rates.forEach((e, at) => { const now = wait(at), then = mover ? mover.at === at ? wait(at, null, mover) : wait(at, mover) : now, t = then !== now ? `${now} \u2192 ${then}` : now === 'never' ? 'no dwarf' : `every ${now}`, c = 'rate' + (then === now ? '' : mover.at === at ? ' worse' : ' better'); if (e.textContent !== t) e.textContent = t; if (e.className !== c) e.className = c; });
+    making.hidden = false; root.classList.add('four'); const lack = [v.needs(0), v.needs(1)]; if (!v.canMake(input.make)) input.make = 1; kinds.forEach(b => { b.hidden = !v.canMake(+b.dataset.make); const m = +b.dataset.make, t = `Front ${v.ammo[0][m]}, back ${v.ammo[1][m]}`, l = b.lastChild; b.setAttribute('aria-pressed', m === input.make); b.classList.toggle('wanted', lack[0].includes(m) || lack[1].includes(m)); if (l.textContent !== t) l.textContent = t; });
     uses.forEach((b, at) => {
       const n = v.able[at], rate = work(at), stop = blocked(at), full = n >= 1, t = full ? stop || [`Send ${FORGE.gives} ${MAKES[input.make]}`, 'Heal the shooters', 'Fix the weakest part'][at] : rate ? `Ready in ${Math.max(1, Math.ceil((1 - n) * ABILITY.work[at] / rate))}s` : 'No one here';
       b.classList.toggle('ready', full && !stop); const w = Math.round(n * 100) + '%', i = b.firstChild, l = b.lastChild; if (i.style.width !== w) i.style.width = w; if (l.textContent !== t) l.textContent = t;
     });
   }
   return {
-    draw, get hint() { return picked ? 'Now tap a slot' : 'More dwarves at a job fill its button faster. Tap a full button to use it'; },
+    draw, get hint() { return picked ? 'Tap a slot to move him. Green waits get shorter, red ones longer' : view?.canMake(2) ? `${MAKES[input.make]} bolts ${KNOWN[input.make]}. Tap a full button to use it` : 'Tap a full button to use it. More dwarves at a job fill it faster'; },
     status: v => { view = v; return DWARVES.stations.map((_, at) => ({ n: v.able[at], ready: v.able[at] >= 1 && !blocked(at) })); },
   };
 }

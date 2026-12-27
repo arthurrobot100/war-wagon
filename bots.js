@@ -16,7 +16,7 @@ export class Bot {
   constructor(seat, skill = 1) { this.seat = seat; this.skill = SKILLS[skill] || SKILLS[1]; this.input = emptyInput(); this.view = new View(seat); this.side = seat === 'front' ? 1 : -1; this.ready = this.hookReady = 0; this.mark = null; this.think = 0; this.err = 0; this.gems = this.tapT = this.work = this.moveT = this.restT = this.wanderT = this.castT = this.useT = 0; this.spent = false; this.solving = ''; }
   /* called at the host's own pace, with the same update everyone else gets */
   step(dt, state) {
-    const v = this.view; v.apply(state); if (v.paused) return; v.news.length = v.heard.length = v.struck.length = 0; v.step(dt, this.input);
+    const v = this.view; v.apply(state); if (v.paused) return; v.news.length = v.heard.length = v.struck.length = v.booms.length = 0; v.step(dt, this.input);
     if (v.phase === 'rest') { this.camp(dt); return; } this.restT = 0; if (v.phase !== 'ride') return;
     if (this.seat === 'inside') this.keep(dt); else this.shoot(dt);
   }
@@ -38,7 +38,7 @@ export class Bot {
     const v = this.view, inp = this.input; this.ready -= dt; this.hookReady -= dt; if (v.down[v.mine] > 0) { this.mark = null; return; }
     // look around now and then, and pick what matters most
     if ((this.think -= dt) <= 0 || !v.foes.get(this.mark?.id) || this.mark.hp <= 0) {
-      let best = null, score = 900; for (const e of v.foes.values()) { if (e.hp <= 0) continue; const w = this.worth(e) + (e === this.mark ? -25 : 0); if (w < score) { score = w; best = e; } }
+      let best = null, score = 900; for (const e of v.foes.values()) { if (e.hp <= 0) continue; const w = this.worth(e) + (e === this.mark ? -25 : 0) + (e.sh && !(v.ammo[v.mine][e.sh] > 0) ? 500 : 0); if (w < score) { score = w; best = e; } }
       if (best !== this.mark) { this.mark = best; this.ready = Math.max(this.ready, this.skill.react * (.6 + Math.random() * .8)); } this.think = .3; this.err = noise() * this.skill.wobble * 2.1;
     }
     const near = [...v.foes.values()].filter(e => e.hp > 0 && !ENEMIES[e.k].fly && Math.sign(e.x) === this.side && Math.abs(e.x) < 235).length;
@@ -52,7 +52,8 @@ export class Bot {
     if (this.ready > 0 || Math.abs(goal - inp.aim) > .05) return;
     const ammo = v.ammo[v.mine], crowd = [...v.foes.values()].filter(o => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < BOW.splash).length;
     if (v.energy < .32) this.spent = true; else if (v.energy > .85) this.spent = false; const hard = e.k === 'd' || e.k === 'a' || e.k === 'v', close = !K.fly && Math.abs(e.x) < 230;
-    const use = ammo[3] > 0 && (crowd > 1 || e.k === 'v') ? 3 : ammo[2] > 0 && !e.cold && (e.k === 'd' || e.k === 'a' || (close && ammo[1] < 1)) ? 2 : ammo[1] > 0 && (hard || e.k === 's' || (!K.fly && (close || this.spent || ammo[1] > 14))) ? 1 : 0;
+    if (e.sh && !(ammo[e.sh] > 0)) return;
+    const use = e.sh ? e.sh : ammo[3] > 0 && (crowd > 1 || e.k === 'v') ? 3 : ammo[2] > 0 && !e.cold && (e.k === 'd' || e.k === 'a' || (close && ammo[1] < 1)) ? 2 : ammo[1] > 0 && (hard || e.k === 's' || (!K.fly && (close || this.spent || ammo[1] > 14))) ? 1 : 0;
     if (!use && this.spent && !(close && e.biting)) return;      // catch his breath
     v.use = inp.use = use;
     v.fire(inp.aim); inp.shots++; this.err = noise() * this.skill.wobble * 2.1; this.ready = BOW.reload * BOW.string ** v.has('string') * (v.haste > 0 ? BREW.haste.reload : 1) * (v.has('bond') && v.down[1 - v.mine] > 0 ? .5 : 1) + this.skill.pause * Math.random() * 1.6;
@@ -76,7 +77,7 @@ export class Bot {
     if ((this.wanderT -= dt) <= 0) {
       this.wanderT = .8; const boss = v.boss; if (v.charges[1] && (foes > 8 || boss)) inp.casts[1]++; else if (v.charges[0] && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charges[2] && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
       if (v.scent?.of === 2 && v.stash[2] <= SCENT.limit[2] + 6) inp.buys++;
-      const least = k => Math.min(v.ammo[0][k], v.ammo[1][k]); inp.make = least(1) < 10 ? 1 : v.canMake(3) && v.stash[0] >= FORGE.costs[3] && least(3) < 20 ? 3 : least(1) < 24 ? 1 : v.canMake(2) && least(2) < 6 ? 2 : least(1) < 30 ? 1 : v.canMake(3) ? 3 : 1;
+      const least = k => Math.min(v.ammo[0][k], v.ammo[1][k]); const lack = [...v.needs(0), ...v.needs(1)].find(k => v.canMake(k) && v.stash[0] >= FORGE.costs[k]); inp.make = lack ? lack : least(1) < 10 ? 1 : v.canMake(3) && v.stash[0] >= FORGE.costs[3] && least(3) < 20 ? 3 : least(1) < 24 ? 1 : v.canMake(2) && least(2) < 8 ? 2 : least(1) < 30 ? 1 : v.canMake(3) ? 3 : 1;
     }
     // the dwarves' abilities: each one takes a look and a tap
     if ((this.useT -= dt) <= 0) {

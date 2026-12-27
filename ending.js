@@ -20,6 +20,12 @@ export function deeds(o) {
     row('Inside the wagon', some(n('fix'), 'repair'), some(n('pour'), 'potion'), some(n('solved') + n('charged'), 'rune puzzle'), some(n('cast'), 'spell'), some(n('used'), 'dwarf ability', 'dwarf abilities'))].filter(Boolean);
 }
 
+/* what it cost, and what was left */
+export function tolls(o) {
+  const h = (o.hurt || []).map(n => Math.round(+n || 0)), l = o.stash || [], why = { w: 'wolves', d: 'dire wolves', a: 'armored wolves', b: 'bats', fire: 'fire', rocks: 'rocks', v: 'the vampire lord' }, top = Object.entries(o.causes || {}).filter(([k, n]) => why[k] && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${why[k]} ${Math.round(n)}`);
+  return [h.length === 3 ? `Damage taken: ${h[0] + h[1] + h[2]} (back ${h[0]}, middle ${h[1]}, front ${h[2]})` : '', top.length ? `Mostly from: ${top.join(', ')}` : '', l.length === 3 ? `Left over: ${l[0] | 0} silver, ${l[1] | 0} herbs, ${l[2] | 0} moonstones` : ''].filter(Boolean);
+}
+
 const whole = { hp: [100, 100, 100], aim: { front: .6, back: .6 }, fires: [], most: 100, seats: { front: { on: 1 }, back: { on: 1 } }, clock: 0 }, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const COATS = ['#d9822b', '#4f9e5a', '#4a7fc0', '#7b5ea8', '#c9554a', '#3f9a96'], BEARDS = ['#b5552e', '#d9b45a', '#8a8f98', '#5b3b2a', '#e3ddd0'];
 const sky = (g, w, h, a, b, c) => { const f = g.createLinearGradient(0, 0, 0, h * .8); f.addColorStop(0, a); f.addColorStop(.6, b); f.addColorStop(1, c || b); g.fillStyle = f; g.fillRect(0, 0, w, h); };

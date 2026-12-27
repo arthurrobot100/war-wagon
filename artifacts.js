@@ -15,7 +15,7 @@ export const ARTIFACTS = {
   bond:    { for: 'bow', name: 'Oath ring',       about: 'While the other shooter is down, you fire twice as fast', most: 1 },
   tar:     { for: 'bow', name: 'Tar rope',        about: 'Each loot you hook mends your end by 4', most: 2 },
   // for the wagon keeper
-  recruit: { for: 'keeper', name: 'New hand',       about: 'A beginner dwarf joins, so an ability charges faster', most: 4 },
+  recruit: { for: 'keeper', name: 'New hand',       about: 'A beginner dwarf joins. Put him with another dwarf to cut that wait by about a third', most: 4 },
   master:  { for: 'keeper', name: 'Hired specialist', about: 'A dwarf with one skill at 3 joins, but takes 4 silver', most: 2, silver: 4 },
   whet:    { for: 'keeper', name: 'Whetstone',      about: 'Every batch from the forge has 4 more bolts', most: 3 },
   hammer:  { for: 'keeper', name: 'Big hammer',     about: 'Your taps mend 50% more', most: 3 },

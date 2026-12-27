@@ -6,6 +6,8 @@ The last spark of the great forge has to reach the mountain, and the only road r
 
 Each of the seven nights adds something: wolves and wisps, bone archers and spells, forks in the road, swarms and thieves, armored wolves, packs at both ends, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
 
+After a win, the host can pick a harder road at camp. Each adds a new rule and keeps the ones before it.
+
 ## How to play
 
 1. Everyone opens the game's link.
@@ -19,6 +21,7 @@ Each of the seven nights adds something: wolves and wisps, bone archers and spel
 
 - **Dwarves:** each station charges an ability, and more dwarves charge it faster. Tap a full one to use it: the forge sends up bolts for silver, the healer heals and rests the shooters, and repairs fix and brace the weakest part. Dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
+- **Bubbles:** some enemies come in a bubble, and only the matching bolt breaks it. The numbers beside each shooter's health show how many Sharp, Frost and Fire bolts he has left.
 - **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. You can hold two of the three spells at once.
 
 **Play on your own, with bots** fills the other two places with bots.

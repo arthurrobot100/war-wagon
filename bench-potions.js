@@ -17,7 +17,7 @@ function burstMark(g, x, y, s, t) {
 
 export function potionsBench(root, input) {
   const cv = root.querySelector('canvas'), bar = root.querySelector('.fill i'), label = root.querySelector('.fill span'), pours = [...root.querySelectorAll('[data-pour]')];
-  const about = [`+${BREW.mend} to every part`, `Crossbows fire faster for ${BREW.haste.lasts} seconds`, `Slows enemies for ${BREW.frost.lasts} seconds, and puts out every fire`];
+  const about = [`+${BREW.mend} to every part, and washes off every bubble`, `Faster bolts that pierce ${BREW.haste.pierce} more enemies, for ${BREW.haste.lasts} seconds`, `Slows enemies for ${BREW.frost.lasts} seconds, and puts out every fire`];
   pours.forEach((b, i) => { b.querySelector('small').textContent = about[i]; }); const need = () => BREW.gems - 6 * (view?.has('bottle') || 0);
   let grid = [], charge = 0, busy = 0, next = null, picked = null, chain = 0, view = null, geo = null, last = 0, from = null, blasts = [];
   const at = (r, c) => grid[r]?.[c], make = (k, r, c) => ({ k, x: c, y: r, out: 0 });

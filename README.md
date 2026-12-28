@@ -4,7 +4,7 @@ A co-op game for three. Two players fire crossbows from the roof of a war wagon,
 
 The last spark of the great forge has to reach the mountain, and the only road runs through the Hollowwood. Survive seven nights.
 
-Each of the seven nights adds something: wolves and wisps, bone archers and spells, forks in the road, swarms and thieves, armored wolves, packs at both ends, and the vampire lord. Between nights, everyone picks an artifact and a job for the camp. When a run ends, everything starts again.
+Each of the seven nights adds something: wolves and wisps, bone archers and spells, forks in the road, swarms and thieves, armored wolves, packs at both ends, and the vampire lord. Between nights, everyone picks an artifact, and the crew votes on one thing to buy with the shared silver. When a run ends, everything starts again.
 
 After a win, the host can pick a harder road at camp. Each adds a new rule and keeps the ones before it.
 

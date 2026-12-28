@@ -35,6 +35,6 @@ export function crossbowControls(cv, seat, input, view, on) {
   return dt => {
     ready -= dt; hookReady -= dt; if (view.phase !== 'ride' || view.paused || view.down[view.mine] > 0) { tapped = held = false; want = null; return; }
     if (want && hookReady <= 0 && !view.hook) { hookReady = HOOK.reload; view.throwHook(...want); on.hook(); } want = null;
-    if ((held || tapped) && ready <= 0) { tapped = false; ready = BOW.reload * BOW.string ** view.has('string') * (view.haste > 0 ? BREW.haste.reload : 1) * (view.has('bond') && view.down[1 - view.mine] > 0 ? .5 : 1); input.shots++; on.fire(input.aim); }
+    if ((held || tapped) && ready <= 0) { tapped = false; ready = BOW.reload * BOW.string ** view.has('string') * (view.haste > 0 ? BREW.haste.reload : 1); input.shots++; on.fire(input.aim); }
   };
 }

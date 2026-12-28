@@ -78,6 +78,8 @@ function shooter(g, v, s, k, i) {
   g.restore();
 }
 const mixed = k => `rgb(${232 + k * 10 | 0},${180 - k * 88 | 0},${140 - k * 62 | 0})`;
+/* armor bolted on at the camp's shop: one band of steel for each time it was bought */
+function plating(g, x, n) { for (let i = 0; i < n; i++) { const y = -58 + i * 15; box(g, INK, x + 1, y, 71, 13, 3); box(g, '#7f8fa3', x + 3, y + 2, 67, 9, 2); box(g, '#b9c6d6', x + 3, y + 2, 67, 3, 2); for (const q of [9, 27, 45, 63]) dot(g, '#46525f', x + q, y + 7.5, 1.9); } }
 /* iron plates over a part the repair crew has braced */
 function brace(g, x, left, t) {
   g.globalAlpha = Math.min(1, left * 2); for (const y of [-97, -66]) { box(g, INK, x + 2, y, 69, 18, 4); box(g, '#aeb9c6', x + 4, y + 2, 65, 14, 3); box(g, '#dfe7ef', x + 4, y + 2, 65, 4, 2); for (const q of [10, 36, 62]) dot(g, '#5d6875', x + q, y + 9, 2.6); }
@@ -101,6 +103,7 @@ export function wagon(g, v) {
     dot(g, '#d9d9d9', x, -22, 4.5);
   }
   if (v.energies) for (const [s, k, i] of [[1, 'front', 0], [-1, 'back', 1]]) if (v.seats[k]?.on) shooter(g, v, s, k, i);
+  (v.plates || []).forEach((n, i) => { if (n > 0) plating(g, -110 + i * 73.4, n); });
   (v.braced || []).forEach((b, i) => { if (b > 0) brace(g, -110 + i * 73.4, b, v.clock); });
   crossbow(g, 1, v.aim.front, SEATS.front.colour, v.seats.front?.on, v.load?.[0] || 0); crossbow(g, -1, v.aim.back, SEATS.back.colour, v.seats.back?.on, v.load?.[1] || 0);
   if (v.haste > 0) for (const s of [1, -1]) { dot(g, `rgba(255,215,122,${.28 + Math.sin(v.clock * 14) * .1})`, s * 96, -142, 40); for (let i = 0; i < 4; i++) { const k = (v.clock * 3 + i / 4) % 1; line(g, `rgba(255,240,190,${1 - k})`, 3, s * (70 - k * 34), -160 + i * 11, s * (52 - k * 34), -160 + i * 11); } }

@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 22;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 23;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -120,9 +120,9 @@ export const FORGE = { gives: 10, most: 40, costs: [0, 3, 3, 6] };   // silver f
 export const SHOOTER = { health: 100, bite: 9, direBite: 18, rock: 5, downFor: 9, backWith: 45 };
 
 export const BREW = {
-  gems: 22, herbs: 2, mend: 20,             // to every part
+  gems: 22, herbs: 2, mend: 20,             // to every part, and it washes every bubble off
   burst: 2, bursts: 3,                      // herbs for one burst gem, which clears its whole row, and how many the board can hold
-  haste: { lasts: 9, reload: .6 },
+  haste: { lasts: 9, reload: .6, pierce: 2, damage: 1.25 },   // each bolt passes through this many more enemies, on top of Needle points
   frost: { lasts: 8, slow: .55 },        // also puts out every fire
 };
 
@@ -137,11 +137,15 @@ export const SPELLS = {
 export const REST = {
   seconds: 75,            // then anyone who has not chosen gets a random pick
   mends: 6,               // every part, just for stopping
-  jobs: [
-    { name: 'Mend the wagon', about: '+10 to every part', mend: 10 },
-    { name: 'Forage',         about: '+2 silver and +2 herbs', loot: [2, 2, 0] },
-    { name: 'Dig for moonstones', about: '+1 moonstone', loot: [0, 0, 1] },
-    { name: 'Train the dwarves', about: 'Every dwarf gets better at the job they are in', train: 45 },
+  reroll: 5,              // silver for three new artifacts to choose from
+  holdOff: 1.2,           // the cards ignore taps this long, so a last repair tap picks nothing
+  setOff: 3,              // once everyone is ready
+  /* The shop. Everyone votes on one thing, and it is paid for out of the shared silver. Two votes win, and a three-way split goes to the keeper. */
+  shop: [
+    { name: 'Full repair and fireproofing', cost: 5, fizzles: 3 },
+    { name: 'Armor plating', cost: 5, takes: .7, most: 2 },      // harm to that part, for the rest of the run
+    { name: 'Master training', cost: 5 },
+    { name: 'Save the silver', cost: 0 },
   ],
 };
 

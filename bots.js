@@ -1,7 +1,7 @@
 // Bots: they fill empty places in the crew. A bot plays through the same inputs as a person, and sees only what a player's screen would show.
 import { BOW, BREW, FORGE, HOOK, REPAIR, SCENT, SPELLS, ENEMIES, DWARVES, REST } from './rules.js';
 import { View } from './view.js';
-import { emptyInput, nextCount, clamp } from './world.js';
+import { emptyInput, nextCount, clamp, elected } from './world.js';
 
 /* react: seconds to notice something new. wobble: how far off the aim is. pause: extra seconds between shots. taps, gems and rune: how quick the keeper is */
 export const SKILLS = [
@@ -17,13 +17,19 @@ export class Bot {
   /* called at the host's own pace, with the same update everyone else gets */
   step(dt, state) {
     const v = this.view; v.apply(state); if (v.paused) return; v.news.length = v.heard.length = v.struck.length = v.booms.length = 0; v.step(dt, this.input);
-    if (v.phase === 'rest') { this.camp(dt); return; } this.restT = 0; if (v.phase !== 'ride') return;
+    if (v.phase === 'rest') { this.camp(dt); return; } this.restT = 0; this.rolled = false; if (v.phase !== 'ride') return;
     if (this.seat === 'inside') this.keep(dt); else this.shoot(dt);
   }
   camp(dt) {
     const v = this.view, r = v.rest, me = v.mine; if (!r) return; this.restT += dt; if (this.restT < 2.5) return;
-    if (r.got[me] < 0 && r.of[me].length) { const like = LIKES[this.seat === 'inside' ? 'keeper' : 'bow'], best = r.of[me].findIndex(a => like.includes(a)); this.input.choose = [nextCount(), best < 0 ? 0 : best]; this.restT = 1.5; }
-    else if (r.job[me] < 0) { this.input.job = [nextCount(), Math.min(...v.hp) < v.most * .8 ? 0 : this.seat === 'inside' ? 3 : this.seat === 'front' ? 1 : 2]; this.restT = 1.5; }
+    if (r.got[me] < 0 && r.of[me].length) { const like = LIKES[this.seat === 'inside' ? 'keeper' : 'bow'], best = r.of[me].findIndex(a => like.includes(a)); if (best < 0 && !this.rolled && v.stash[0] >= REST.reroll + 6) { this.rolled = true; this.input.rolls++; this.restT = 1; return; } this.input.choose = [nextCount(), best < 0 ? 0 : best]; this.restT = 1.5; }
+    else {
+      // a bot votes with the people, once they all have. A crew of bots makes up its own mind
+      const folk = ['front', 'back', 'inside'].map((s, i) => v.seats[s]?.on && !v.seats[s].bot ? i : -1).filter(i => i >= 0), votes = [0, 1, 2].map(i => folk.includes(i) ? r.job[i] : -1); if (folk.some(i => votes[i] < 0)) return;
+      const low = Math.min(...v.hp) < v.most * .5, sells = k => r.spare >= REST.shop[k].cost + 5 && (k !== 1 || r.part >= 0) && (k !== 2 || r.dwarf > 0), want = folk.length ? elected(votes) : low && sells(0) ? 0 : v.night % 2 && sells(2) ? 2 : sells(1) ? 1 : sells(0) ? 0 : 3;
+      if (r.job[me] !== want) { this.input.job = [nextCount(), want]; this.restT = 1.5; return; }
+    }
+    if (r.got[me] >= 0 && !r.ready[me]) { this.input.ready = [nextCount(), 1]; this.restT = 1.5; }
   }
 
   /* a crossbow */
@@ -56,7 +62,7 @@ export class Bot {
     const use = e.sh ? e.sh : ammo[3] > 0 && (crowd > 1 || e.k === 'v') ? 3 : ammo[2] > 0 && !e.cold && (e.k === 'd' || e.k === 'a' || (close && ammo[1] < 1)) ? 2 : ammo[1] > 0 && (hard || e.k === 's' || (!K.fly && (close || this.spent || ammo[1] > 14))) ? 1 : 0;
     if (!use && this.spent && !(close && e.biting)) return;      // catch his breath
     v.use = inp.use = use;
-    v.fire(inp.aim); inp.shots++; this.err = noise() * this.skill.wobble * 2.1; this.ready = BOW.reload * BOW.string ** v.has('string') * (v.haste > 0 ? BREW.haste.reload : 1) * (v.has('bond') && v.down[1 - v.mine] > 0 ? .5 : 1) + this.skill.pause * Math.random() * 1.6;
+    v.fire(inp.aim); inp.shots++; this.err = noise() * this.skill.wobble * 2.1; this.ready = BOW.reload * BOW.string ** v.has('string') * (v.haste > 0 ? BREW.haste.reload : 1) + this.skill.pause * Math.random() * 1.6;
   }
 
   /* the keeper: one pair of hands, so repairs, potions and runes have to share */
@@ -73,7 +79,7 @@ export class Bot {
     // potions
     this.gems = Math.min(this.full, this.gems + hands * this.skill.gems); this.burstT = (this.burstT || 0) - hands;
     if (this.burstT <= 0 && this.gems < this.full * .6 && v.stash[1] >= SCENT.limit[1] - 3) { inp.bursts++; this.gems = Math.min(this.full, this.gems + 11); this.burstT = 2.5; }
-    if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= SCENT.limit[1] - 1, k = low < 55 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
+    if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= SCENT.limit[1] - 1, bubbled = [...v.foes.values()].filter(e => e.sh && e.hp > 0).length, k = low < 55 || bubbled > 2 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
     // spells are cast when they will help
     if ((this.wanderT -= dt) <= 0) {
       this.wanderT = .8; const boss = v.boss; if (v.charges[1] && (foes > 8 || boss)) inp.casts[1]++; else if (v.charges[0] && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charges[2] && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;

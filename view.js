@@ -1,6 +1,6 @@
 // What each player's screen knows: it follows the host's updates and fills in the movement between them.
 // A crossbow's own hits are decided on its own screen, so a slow connection never costs a shot.
-import { WAGON, NIGHTS, UNLOCK, ENEMIES, BOW, STAMINA, ARCHERS, strength, HOOK, PRACTICE, SPELLS, STORY, SHOOTER } from './rules.js';
+import { WAGON, NIGHTS, UNLOCK, ENEMIES, BOW, STAMINA, ARCHERS, BREW, strength, HOOK, PRACTICE, SPELLS, STORY, SHOOTER } from './rules.js';
 import { boltDamage, nextCount, clamp, num, list } from './world.js';
 import { ARTIFACTS } from './artifacts.js';
 
@@ -15,7 +15,7 @@ export class View {
     this.seat = seat; this.phase = 'camp'; this.dist = 0; this.target = null; this.hp = [100, 100, 100]; this.most = 100; this.aim = { front: .1, back: .1 }; this.want = { front: .1, back: .1 }; this.seats = {};
     this.bolts = []; this.puffs = []; this.foes = new Map(); this.loot = []; this.gone = new Map(); this.flying = []; this.fallen = []; this.stash = [0, 0, 0]; this.ammo = [[0, 0, 0, 0], [0, 0, 0, 0]]; this.used = []; this.use = 1; this.shot = 0;
     this.jolt = 0; this.lastEvent = 0; this.news = []; this.heard = []; this.struck = []; this.night = 1; this.nightT = 0; this.storyT = 0; this.banner = 0; this.over = null; this.clock = 0; this.zaps = []; this.flash = 0; this.level = 0; this.nums = []; this.blasts = []; this.booms = []; this.popped = 0;
-    this.practice = this.paused = false; this.dwarves = []; this.able = [0, 0, 0]; this.braced = [0, 0, 0]; this.energy = 1; this.energies = [1, 1]; this.tiredAt = -9; this.hurtT = [0, 0]; this.crank = { front: 0, back: 0 }; this.crew = [100, 100]; this.down = [0, 0]; this.boosts = [0, 0, 0, 0]; this.fork = null; this.way = 0; this.wayT = 0; this.wayLook = 0; this.wayMix = 0; this.shout = null; this.frostMix = 0; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.fires = [0, 0, 0]; this.pack = 0; this.scent = null; this.arts = [[], [], []]; this.rest = null; this.hook = null; this.hooked = 0; this.rocks = []; this.flung = []; this.rocksHooked = 0;
+    this.practice = this.paused = false; this.dwarves = []; this.able = [0, 0, 0]; this.braced = [0, 0, 0]; this.plates = [0, 0, 0]; this.fizzles = 0; this.energy = 1; this.energies = [1, 1]; this.tiredAt = -9; this.hurtT = [0, 0]; this.crank = { front: 0, back: 0 }; this.crew = [100, 100]; this.down = [0, 0]; this.boosts = [0, 0, 0, 0]; this.fork = null; this.way = 0; this.wayT = 0; this.wayLook = 0; this.wayMix = 0; this.shout = null; this.frostMix = 0; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.fires = [0, 0, 0]; this.pack = 0; this.scent = null; this.arts = [[], [], []]; this.rest = null; this.hook = null; this.hooked = 0; this.rocks = []; this.flung = []; this.rocksHooked = 0;
   }
   get moving() { return !this.paused && (this.phase === 'ride' || this.phase === 'story'); }
   get mine() { return this.seat === 'front' ? 0 : this.seat === 'back' ? 1 : 2; }
@@ -40,11 +40,11 @@ export class View {
     if (this.phase !== s.ph) { this.phase = ['camp', 'story', 'ride', 'rest', 'over'].includes(s.ph) ? s.ph : 'camp'; this.foes.clear(); this.fallen = []; this.bolts = []; this.hook = null; }
     this.night = num(s.n, 1); this.level = clamp(num(s.lv) | 0, 0, 3); this.nightT = num(s.nt); if (first || Math.abs(this.storyT - num(s.st)) > .5) this.storyT = num(s.st);
     this.stash = three.map(k => num(s.s?.[k])); this.over = s.over && typeof s.over === 'object' ? s.over : null; this.practice = !!s.p; this.paused = !!s.pz; this.fires = three.map(k => num(s.fi?.[k])); this.pack = num(s.pk); this.scent = Array.isArray(s.sc) ? { of: clamp(num(s.sc[0]) | 0, 0, 2), left: Math.max(0, Math.ceil(num(s.sc[1]))), side: num(s.sc[2]) < 0 ? -1 : 1, size: num(s.sc[3]) } : null;
-    this.able = three.map(k => clamp(num(s.ab?.[k]), 0, 1)); this.braced = three.map(k => num(s.br?.[k])); this.energies = [0, 1].map(k => k === this.mine ? this.energy : clamp(num(s.en?.[k], 1), 0, 1)); this.crew = [0, 1].map(k => num(s.cr?.[k], 100)); this.down = [0, 1].map(k => num(s.dn?.[k])); this.boosts = [0, 1, 2, 3].map(k => num(s.bo?.[k]));
+    this.plates = three.map(k => num(s.pl?.[k])); this.fizzles = num(s.fz); this.able = three.map(k => clamp(num(s.ab?.[k]), 0, 1)); this.braced = three.map(k => num(s.br?.[k])); this.energies = [0, 1].map(k => k === this.mine ? this.energy : clamp(num(s.en?.[k], 1), 0, 1)); this.crew = [0, 1].map(k => num(s.cr?.[k], 100)); this.down = [0, 1].map(k => num(s.dn?.[k])); this.boosts = [0, 1, 2, 3].map(k => num(s.bo?.[k]));
     this.arts = three.map(k => list(s.ar?.[k]).filter(a => ARTIFACTS[a]).slice(0, 40));
     this.dwarves = list(s.dw).filter(Array.isArray).slice(0, 12).map(([id, trade, at, slot, busy, a, b, c, x, y, z]) => ({ id, trade: num(trade), at: num(at), slot: num(slot), busy: num(busy), stars: [a, b, c].map(v => clamp(num(v, 1) | 0, 1, 3)), xp: [x, y, z].map(v => clamp(num(v), 0, 1)) }));
     this.fork = Array.isArray(s.fk) ? { id: num(s.fk[0]), lit: !!s.fk[1], solved: !!s.fk[2], left: num(s.fk[3]) } : null; this.way = num(s.rd?.[0]); this.wayT = num(s.rd?.[1]); this.runes = three.map(k => num(s.ru?.[k])); this.charges = three.map(k => num(s.ch?.[k]));
-    this.rest = s.rs && typeof s.rs === 'object' ? { t: num(s.rs.t), of: three.map(k => list(s.rs.of?.[k]).filter(a => ARTIFACTS[a])), got: three.map(k => num(s.rs.got?.[k], -1)), job: three.map(k => num(s.rs.job?.[k], -1)) } : null;
+    this.rest = s.rs && typeof s.rs === 'object' ? { t: num(s.rs.t), ready: three.map(k => !!s.rs.rd?.[k]), of: three.map(k => list(s.rs.of?.[k]).filter(a => ARTIFACTS[a])), got: three.map(k => num(s.rs.got?.[k], -1)), job: three.map(k => num(s.rs.job?.[k], -1)), part: num(s.rs.sh?.[0], -1), dwarf: num(s.rs.sh?.[1]), spare: num(s.rs.sh?.[2]) } : null;
     // bolts already loosed here, but not yet counted by the host
     this.used = this.used.filter(u => this.clock - u[1] < .5); this.ammo = [0, 1].map(b => [0, 1, 2, 3].map(k => num(s.am?.[b]?.[k]))); if (this.remote && this.mine < 2) for (const [k] of this.used) this.ammo[this.mine][k] = Math.max(0, this.ammo[this.mine][k] - 1);
     const here = new Set();
@@ -61,6 +61,8 @@ export class View {
   show(e) {
     const part = three.includes(e.part) ? e.part : null, x = num(e.x), y = num(e.y);
     if (e.k === 'bolt') { if (e.who !== this.seat) { this.bolt(e.who === 'front' ? 'front' : 'back', num(e.a), clamp(num(e.s) | 0, 0, 3), false, strength(num(e.p, 1))); this.heard.push([e.who === 'front' ? 100 : -100, num(e.s), strength(num(e.p, 1))]); } return; }
+    if (e.k === 'cover') { if (e.who !== this.seat) this.cover(e.who === 'front' ? 'back' : 'front', clamp(num(e.s) | 0, 0, 3), false, strength(num(e.p, 1))); return; }
+    if (e.k === 'fizzle' && part !== null) this.puff(part, 'steam', 12); if (e.k === 'bought') this.bought = ['Good as new, and fireproof!', `The ${['back', 'middle', 'front'][part ?? 1]} has armor plating!`, 'A dwarf is now a master!'][clamp(num(e.of) | 0, 0, 2)];
     if (e.k === 'bump' && part !== null) { this.jolt = 1; this.puff(part, 'dust', 9); } if (e.k === 'fix' && part !== null) this.puff(part, 'spark', 4); if ((e.k === 'douse' || e.k === 'out') && part !== null) this.puff(part, 'steam', e.k === 'out' ? 12 : 4);
     if (e.k === 'bite' && part !== null) { const w = this.foes.get(e.w); if (w) w.lunge = 1; e.kind = w?.k; this.jolt = Math.max(this.jolt, w?.k === 'd' ? .7 : .2); this.puff(part, 'wood', 4); }
     if (e.k === 'arrow') { const b = e.who === 'back' ? 1 : 0; this.hurtT[b] = .5; this.burst(b ? -92 : 92, 158, 'wood', 6); if (b === this.mine) this.energy = Math.max(0, this.energy - ARCHERS.tires); }
@@ -70,18 +72,26 @@ export class View {
     if (e.k === 'splash' && part !== null) { this.jolt = Math.max(this.jolt, .35); this.burst(x, y, 'flame', 12); } if (e.k === 'snuff') this.burst(x, y, e.d === 'f' ? 'flame' : 'wood', 7); if (e.k === 'spoiled') this.burst(x, y, 'spark', 5);
     if (e.k === 'claw' && part !== null) { this.zaps.push({ x, y, tx: -73 + part * 73, ty: 60, c: '#ff4a5e', t: .4 }); this.jolt = .8; this.puff(part, 'wood', 8); }
     if (e.k === 'down') { this.downs = (this.downs || []).filter(d => d.at === this.clock); this.downs.push({ x, y, at: this.clock }); if (ENEMIES[e.d]?.fly) this.burst(x, y, e.d === 'i' ? 'spark' : 'bat', 9); else this.fallen.push({ x, k: ENEMIES[e.d] ? e.d : 'w', t: 1.1 }); }
-    if (e.k === 'cleared' && e.who !== this.seat) this.fling(x); if (e.k === 'grab') this.flying.push({ k: clamp(num(e.l) | 0, 0, 2), x, y, t: 0 }); if (e.k === 'night') this.banner = 5.5; if (e.k === 'pour' && !e.what) three.forEach(p => this.puff(p, 'heal', 8));
-    if (e.k === 'cast') this.shout = { text: ['Ward! Nothing gets through', 'Storm!', 'Swift hands!'][e.which], c: ['#dff1ff', '#cfe4ff', '#ffd77a'][e.which], t: 3 }; if (e.k === 'pour') this.shout = { text: ['Mended!', 'Fast crossbows!', 'Frost! They slow down'][e.what], c: ['#8df0a0', '#ffd77a', '#a9e2ff'][e.what], t: 3 };
+    if (e.k === 'cleared' && e.who !== this.seat) this.fling(x); if (e.k === 'grab') this.flying.push({ k: clamp(num(e.l) | 0, 0, 2), x, y, t: 0 }); if (e.k === 'night') { this.banner = 5.5; this.bought = ''; } if (e.k === 'pour' && !e.what) three.forEach(p => this.puff(p, 'heal', 8));
+    if (e.k === 'cast') this.shout = { text: ['Ward! Nothing gets through', 'Storm!', 'Swift hands!'][e.which], c: ['#dff1ff', '#cfe4ff', '#ffd77a'][e.which], t: 3 }; if (e.k === 'pour') this.shout = { text: ['Mended! Bubbles gone', 'Fast, piercing bolts!', 'Frost! They slow down'][e.what], c: ['#8df0a0', '#ffd77a', '#a9e2ff'][e.what], t: 3 };
     if (e.k === 'cast' && e.which === 1) { this.flash = 1; for (const f of [...this.foes.values(), ...(this.downs || []).filter(d => d.at === this.clock)]) this.zaps.push({ x: f.x + 30, y: 330, tx: f.x, ty: f.y + 20, c: '#cfe4ff', t: .45 }); for (const f of [...this.foes.values(), ...(this.downs || []).filter(d => d.at === this.clock)]) this.number(f.x, f.y + 40, SPELLS.storm * (f.k === 'v' ? 3 : 1), '#cfe4ff'); }
     this.news.push(e);
   }
   fling(x) { this.flung.push({ x, y: 14, vx: Math.sign(x) * 210, vy: 250, t: 1.3, a: x / 14 }); this.burst(x, 10, 'dust', 6); }
   burst(x, y, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x, y, vx: (Math.random() - .5) * 170, vy: (Math.random() - .2) * 110, t: .5 }); }
   puff(part, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x: -73.4 + part * 73.4 + (Math.random() - .5) * 60, y: k === 'dust' ? 0 : 30 + Math.random() * 60, vx: (Math.random() - .5) * 90, vy: 20 + Math.random() * 60, t: .7 }); }
-  bolt(who, a, type, mine, power = 1) { this.crank[who] = .5; const s = who === 'front' ? 1 : -1; const v = BOW.boltSpeed * (type ? 1 : .72 + .28 * power); this.bolts.push({ who, type, mine, power, left: mine && type !== 3 ? 2 * this.has('pierce') : 0, done: [], x: s * (88 + Math.cos(a) * 30), y: 140 + Math.sin(a) * 30, vx: s * Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); }
+  bolt(who, a, type, mine, power = 1) { this.crank[who] = .5; const s = who === 'front' ? 1 : -1; const v = BOW.boltSpeed * (type ? 1 : .72 + .28 * power); this.bolts.push({ who, type, mine, power, left: mine && type !== 3 ? 2 * this.has('pierce') + (this.haste > 0 ? BREW.haste.pierce : 0) : 0, done: [], x: s * (88 + Math.cos(a) * 30), y: 140 + Math.sin(a) * 30, vx: s * Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); }
   fire(a) {
     const type = this.phase === 'ride' ? this.loaded : 0; if (type) { this.ammo[this.mine][type]--; this.used.push([type, this.clock]); } const power = type ? 1 : strength(this.energy); this.power = power; if (!type && this.phase === 'ride') { this.energy = Math.max(0, this.energy - STAMINA.shot * BOW.string ** this.has('string') * (this.has('wind') ? .5 : 1)); this.tiredAt = this.clock; } this.bolt(this.seat, a, type, true, power);
-    if (this.has('twin') && ++this.shot % 3 === 0) { this.bolt(this.seat, a + .1, type, true, power); this.bolt(this.seat, a - .1, type, true, power); } return type;
+    if (this.has('twin') && ++this.shot % 3 === 0) { this.bolt(this.seat, a + .1, type, true, power); this.bolt(this.seat, a - .1, type, true, power); }
+    if (this.has('bond') && this.down[1 - this.mine] > 0) this.cover(this.mine ? 'front' : 'back', type, true, power); return type;
+  }
+  /* the Oath ring: a fallen shooter's crossbow finds its own mark, whatever is nearest that this bolt can hurt */
+  cover(who, type, mine, power) {
+    const s = who === 'front' ? 1 : -1, v = BOW.boltSpeed * (type ? 1 : .72 + .28 * power), can = [...this.foes.values()].filter(e => e.hp > 0 && e.x * s > 0 && !ENEMIES[e.k].shot && !(e.sh && e.sh !== type)); if (!can.length) return;
+    const e = can.reduce((a, e) => Math.abs(e.x) < Math.abs(a.x) ? e : a), vx = e.biting || ENEMIES[e.k].fly ? 0 : -s * (e.v || 0); let t = .4, a = 0;
+    for (let k = 0; k < 5; k++) { const dx = (e.x + vx * t - s * 88) * s, dy = e.y + target(e.k).cy - 140 + .5 * BOW.gravity * t * t; a = Math.atan2(dy, dx); t = Math.max(.05, (Math.hypot(dx, dy) - 30) / v); }
+    this.bolt(who, a, type, mine, power);
   }
   touching(b) { for (const e of this.foes.values()) { if (e.hp <= 0 || b.done.includes(e.id)) continue; const T = target(e.k); if (((b.x - e.x) / T.hx) ** 2 + ((b.y - e.y - T.cy) / T.hy) ** 2 < 1) return e; } return null; }
   report(input, id, type, power = 1) { input.hits.push([nextCount(), id, type, Math.round(power * 100) / 100]); if (input.hits.length > 24) input.hits.shift(); }
@@ -91,7 +101,7 @@ export class View {
     const top = e.y + (ENEMIES[e.k].fly ? 26 : 52 * (ENEMIES[e.k].big || 1));
     if (e.sh && e.sh !== type) { e.ring = .3; this.number(e.x, top, 'Blocked', '#d9d2e6', true); return; }
     if (e.sh) { e.sh = 0; e.popHold = this.clock + 1.2; this.popped++; this.burst(e.x, e.y + 24, 'bubble', 14); this.booms.push(['pop', e.x]); }
-    const n = boltDamage(e.k, type, this.has('head'), power); if (!ENEMIES[e.k].shot) this.number(e.x, top, n, HUES[type], !type && power < .75);
+    const n = boltDamage(e.k, type, this.has('head'), power, this.haste > 0); if (!ENEMIES[e.k].shot) this.number(e.x, top, n, HUES[type], !type && power < .75);
     this.report(input, e.id, type, power); e.hp -= n; e.hold = this.clock + 1.2; e.flash = .12; if (e.hp <= 0 && ENEMIES[e.k].fly && e.k !== 'v') e.hp = 0;
   }
   /* a Fire bolt goes off wherever it lands, and catches everything near */

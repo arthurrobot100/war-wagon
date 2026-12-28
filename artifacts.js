@@ -11,8 +11,8 @@ export const ARTIFACTS = {
   hide:    { for: 'bow', name: 'Troll-hide coat', about: 'Bites and arrows hurt you half as much', most: 2 },
   thorns:  { for: 'bow', name: 'Barbed rail',     about: 'Wolves biting your end are hurt each time', most: 2 },
   luck:    { for: 'bow', name: 'Magpie charm',    about: 'Enemies you stop drop loot much more often', most: 2 },
-  wind:    { for: 'bow', name: 'Second wind',     about: 'You tire half as fast, and get back up twice as fast', most: 1 },
-  bond:    { for: 'bow', name: 'Oath ring',       about: 'While the other shooter is down, you fire twice as fast', most: 1 },
+  wind:    { for: 'bow', name: 'Second wind',     about: 'You tire half as fast. When the other shooter falls, nothing can hurt that end until he is up', most: 1 },
+  bond:    { for: 'bow', name: 'Oath ring',       about: 'While the other shooter is down, his crossbow fires by itself each time you shoot', most: 1 },
   tar:     { for: 'bow', name: 'Tar rope',        about: 'Each loot you hook mends your end by 4', most: 2 },
   // for the wagon keeper
   recruit: { for: 'keeper', name: 'New hand',       about: 'A beginner dwarf joins. Put him with another dwarf to cut that wait by about a third', most: 4 },

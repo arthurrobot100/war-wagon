@@ -14,13 +14,13 @@ const BOWS = ['front', 'back'], ALL = ['front', 'back', 'inside'];
 
 let counter = Date.now();             // always goes up, even after a page reload
 export const nextCount = () => ++counter;
-export const emptyInput = () => ({ aim: .1, use: 1, shots: 0, hits: [], taps: [0, 0, 0], moves: [], brew: [0, 0, 0], light: 0, solved: 0, make: 1, charm: [0, 0], charged: 0, casts: [0, 0, 0], uses: [0, 0, 0], energy: 1, buys: 0, choose: [0, 0], job: [0, 0] });
+export const emptyInput = () => ({ aim: .1, use: 1, shots: 0, hits: [], taps: [0, 0, 0], moves: [], brew: [0, 0, 0], light: 0, solved: 0, make: 1, charm: [0, 0], charged: 0, casts: [0, 0, 0], uses: [0, 0, 0], energy: 1, buys: 0, bursts: 0, choose: [0, 0], job: [0, 0] });
 export function cleanInput(i) {
   const pair = v => [num(v?.[0]), num(v?.[1])], rows = (v, n) => list(v).slice(-n).filter(m => Array.isArray(m) && m.every(Number.isFinite));
   return {
     aim: clamp(num(i?.aim, .1), BOW.lowest, BOW.highest), use: clamp(num(i?.use) | 0, 0, 3), shots: num(i?.shots), hits: rows(i?.hits, 24),
     taps: [0, 1, 2].map(k => num(i?.taps?.[k])), brew: [0, 1, 2].map(k => num(i?.brew?.[k])), moves: rows(i?.moves, 10), light: num(i?.light), solved: num(i?.solved),
-    make: clamp(num(i?.make, 1) | 0, 1, 3), charm: pair(i?.charm), charged: num(i?.charged), buys: num(i?.buys), casts: [0, 1, 2].map(k => num(i?.casts?.[k])), uses: [0, 1, 2].map(k => num(i?.uses?.[k])), energy: clamp(num(i?.energy, 1), 0, 1), choose: pair(i?.choose), job: pair(i?.job),
+    make: clamp(num(i?.make, 1) | 0, 1, 3), charm: pair(i?.charm), charged: num(i?.charged), buys: num(i?.buys), bursts: num(i?.bursts), casts: [0, 1, 2].map(k => num(i?.casts?.[k])), uses: [0, 1, 2].map(k => num(i?.uses?.[k])), energy: clamp(num(i?.energy, 1), 0, 1), choose: pair(i?.choose), job: pair(i?.job),
   };
 }
 /* The damage of one bolt, worked out the same way on every screen. */
@@ -84,7 +84,7 @@ export class World {
       if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.event({ k: 'solved' }); }
       // spells: pay for one, solve its own puzzle, then hold that one charge until it is wanted
       const w = clamp(i.charm[1] | 0, 0, 2); if (this.open('spells') && i.charm[0] > was.charm[0] && !this.runes[w] && !this.charges[w] && this.holding < SPELLS.holds && this.stash[2] > 0) { this.stash[2]--; this.runes[w] = i.charm[0]; }
-      this.stash[2] = Math.max(0, this.stash[2] - more(i.buys, was.buys, 5));
+      this.stash[2] = Math.max(0, this.stash[2] - more(i.buys, was.buys, 5)); this.stash[1] = Math.max(0, this.stash[1] - BREW.burst * more(i.bursts, was.bursts, 5));
       const c = i.charged ? this.runes.indexOf(i.charged) : -1; if (c >= 0) { this.runes[c] = 0; this.charges[c] = 1; this.event({ k: 'charged', which: c }); }
       i.casts.forEach((n, k) => { if (n > was.casts[k] && this.charges[k]) { this.charges[k] = 0; this.cast(k); } });
     }

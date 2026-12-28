@@ -47,6 +47,7 @@ const S = {
   hammer: () => { tone(vary(900), 620, .06, .16, 'square', 0, master); burst(2600, .04, .18, 0, master); },
   grab: k => [[880, 1320], [660, 880], [990, 1660]][k].forEach((f, i) => tone(f, f, .22, .16, 'sine', 0, master, i * .07)),
   bolts: () => [0, .16, .32].forEach(w => { tone(1450, 1380, .3, .14, 'triangle', 0, master, w); burst(4000, .04, .2, 0, master, w); }),
+  burst: () => { tone(260, 1100, .22, .2, 'triangle', 0, master, 0); [0, .05, .1].forEach((w, i) => tone(700 + i * 220, 900 + i * 260, .1, .12, 'sine', 0, master, w)); },
   potion: () => [0, .08, .16, .26].forEach((w, i) => tone(300 + i * 90, 520 + i * 120, .14, .18, 'sine', 0, master, w)),
   swap: () => tone(420, 560, .07, .1, 'sine', 0, master),
   match: n => tone(520 + Math.min(6, n) * 90, 700 + Math.min(6, n) * 110, .16, .15, 'triangle', 0, master),

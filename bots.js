@@ -71,7 +71,8 @@ export class Bot {
     const runes = job && (job[0] === 'f' || v.stash[1] < BREW.herbs || this.gems >= this.full); if (runes) { this.work += hands; hands = 0; if (this.work > this.skill.rune * (.85 + (parseInt(job.slice(1)) % 10) * .03)) { if (job[0] === 'f') { if (f.lit) inp.solved = f.id; } else inp.charged = +job.slice(1); } }
     if (!job && v.open('spells') && v.stash[2] > (v.open('forks') && !v.boss ? 1 : 0)) { const k = v.holding < SPELLS.holds ? [1, 0, 2].find(k => !v.charges[k] && !v.runes[k]) : null; if (k != null && (this.castT -= dt) <= 0) { inp.charm = [nextCount(), k]; this.castT = 1.5; } }
     // potions
-    this.gems = Math.min(this.full, this.gems + hands * this.skill.gems);
+    this.gems = Math.min(this.full, this.gems + hands * this.skill.gems); this.burstT = (this.burstT || 0) - hands;
+    if (this.burstT <= 0 && this.gems < this.full * .6 && v.stash[1] >= SCENT.limit[1] - 3) { inp.bursts++; this.gems = Math.min(this.full, this.gems + 11); this.burstT = 2.5; }
     if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= SCENT.limit[1] - 1, k = low < 55 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
     // spells are cast when they will help
     if ((this.wanderT -= dt) <= 0) {

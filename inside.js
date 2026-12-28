@@ -1,5 +1,6 @@
 // The wagon keeper's screen: the strip that always stays on top, Peek, and three workbenches.
 // One bench is open at a time. The others wait exactly as they were left.
+import { SHOP } from './shop.js';
 import { PARTS, REPAIR, SCENT, LOOT } from './rules.js';
 import { partColour } from './looks.js';
 import { drawRoof } from './roof.js';
@@ -31,7 +32,7 @@ export function insideScreen(root, input) {
       if (e.k === 'bump') say(`Rocks! The ${PARTS[e.part].toLowerCase()} took a hit`);
       if (e.k === 'grab') { const b = $$('[data-have]')[e.l]; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
       if (e.k === 'made') say(`${['', 'Sharp', 'Frost', 'Fire'][e.what]} bolts sent up to the roof`); if (e.k === 'healed') say('Both shooters are patched up and rested'); if (e.k === 'braced') say(`The ${PARTS[e.part].toLowerCase()} is fixed and braced`); if (e.k === 'star') say(`A dwarf got better at ${['the forge', 'healing', 'repairs'][e.at]}`);
-      if (e.k === 'fizzle') say(`Fireproof! That fire fizzled out${e.left ? `. ${e.left} more to go` : ', but it was the last one'}`); if (e.k === 'bought') { say(['The wagon is good as new, and fireproof', 'New armor plating is on', 'A dwarf is now a master'][e.of]); noteT = 5; }
+      if (e.k === 'fizzle') say(`Fireproof! That fire fizzled out${e.left ? `. ${e.left} more to go` : ', but it was the last one'}`); if (e.k === 'bought') { say(e.of === 'plate' ? 'New armor plating is on' : SHOP[e.of]?.done || ''); noteT = 5; }
       if (e.k === 'pour') say(['Every part is patched up, and the bubbles are gone', 'Fast bolts that go right through enemies', 'Frost: enemies slowed and fires out'][e.what]); if (e.k === 'charged') say(`${['Ward', 'Storm', 'Swift hands'][e.which]} is charged. Cast it when you need it`); if (e.k === 'cast') say(['A ward surrounds the wagon', 'Lightning strikes them all', 'The dwarves are a blur'][e.which]);
       if (e.k === 'fork') { say('A fork is coming! Tap Runes to find the safe road'); noteT = 9; } if (e.k === 'road') say(e.safe ? 'You took the safe road' : 'You took the rough road'); if (e.k === 'fire') say(`Fire at the ${PARTS[e.part].toLowerCase()}! Tap it out`); if (e.k === 'steal') say(`A bat stole ${['silver', 'herbs', 'a moonstone'][e.l]}! Shoot it to get it back`);
       if (e.k === 'lostscent') say(`They lost the scent of your ${LOOT[e.of]}`); if (e.k === 'found') { say(view?.practice ? `In a real run, ${e.n} wolves would be here now` : `${e.n} wolves followed your ${LOOT[e.of]} to the ${e.side > 0 ? 'front' : 'back'}!`); noteT = 6; }
@@ -52,10 +53,10 @@ export function insideScreen(root, input) {
       road.style.width = (v.road * 100).toFixed(1) + '%';
       const jobs = benches[0].status(v); jobs.forEach((j, i) => { const b = tabs[0].querySelectorAll('.gauge i')[i], w = Math.round(j.n * 100) + '%'; if (b.style.height !== w) b.style.height = w; b.parentNode.classList.toggle('ready', j.ready); }); tabs[0].classList.toggle('alert', jobs.some(j => j.ready)); tabs[1].querySelector('.mini i').style.width = benches[1].status() * 100 + '%'; tabs[1].classList.toggle('alert', benches[1].status() >= 1 && v.stash[1] >= 2);
       const f = benches[2].status(v); text(tabs[2].querySelector('small'), f != null ? `Fork in ${f}s` : v.charges.some(Boolean) ? 'Spell ready' : v.runes.some(Boolean) ? 'Half done' : v.fork?.solved ? 'Solved' : v.open('spells') ? 'Spells' : 'Asleep'); tabs[2].classList.toggle('urgent', f != null); tabs[2].classList.toggle('alert', f == null && v.charges.some(Boolean)); tabs[2].classList.toggle('last', f != null && f <= 15);
-      const limits = v.practice || v.night >= SCENT.night; $$('[data-have]').forEach((e, i) => { text(e, limits ? `${v.stash[i]}/${SCENT.limit[i]}` : v.stash[i]); e.parentNode.classList.toggle('full', limits && v.stash[i] >= SCENT.limit[i]); e.parentNode.classList.toggle('scent', v.scent?.of === i); });
+      const limits = v.practice || v.night >= SCENT.night; $$('[data-have]').forEach((e, i) => { text(e, limits ? `${v.stash[i]}/${v.limit(i)}` : v.stash[i]); e.parentNode.classList.toggle('full', limits && v.stash[i] >= v.limit(i)); e.parentNode.classList.toggle('scent', v.scent?.of === i); });
 const c = v.scent, how = c && ['send up bolts', 'brew potions or buy burst gems', v.open('spells') || v.fork ? 'use the runes or a new gem board' : 'buy a new gem board'][c.of]; sayRow.classList.toggle('scent', !!c);
       const boost = ['Fast crossbows', 'Frost', 'Ward', 'Swift hands'].map((n, i) => v.boosts[i] > 0 ? `${n}: ${Math.ceil(v.boosts[i])}s` : '').filter(Boolean).join(', ');
-      if (noteT > 0) noteT -= dt; if (c) text(note, `Wolves smell your ${LOOT[c.of]}! ${c.size} here in ${c.left}s. Get down to ${SCENT.limit[c.of]}: ${how}`); else if (noteT <= 0) text(note, boost || (peeking ? 'Tap Back in when you have seen enough' : benches[open].hint));
+      if (noteT > 0) noteT -= dt; if (c) text(note, `Wolves smell your ${LOOT[c.of]}! ${c.size} here in ${c.left}s. Get down to ${v.limit(c.of)}: ${how}`); else if (noteT <= 0) text(note, boost || (peeking ? 'Tap Back in when you have seen enough' : benches[open].hint));
       if (peeking) drawRoof(cv, v, 'inside'); else benches[open].draw(v);
     },
   };

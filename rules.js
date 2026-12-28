@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 25;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 26;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -137,16 +137,9 @@ export const SPELLS = {
 export const REST = {
   seconds: 75,            // then anyone who has not chosen gets a random pick
   mends: 6,               // every part, just for stopping
-  reroll: 5,              // silver for three new artifacts to choose from
+  reroll: 2,              // silver for three new artifacts to choose from
   holdOff: 1.2,           // the cards ignore taps this long, so a last repair tap picks nothing
   setOff: 3,              // once everyone is ready
-  /* The shop. Everyone votes on one thing, and it is paid for out of the shared silver. Two votes win, and a three-way split goes to the keeper. */
-  shop: [
-    { name: 'Full repair and fireproofing', cost: 5, fizzles: 3 },
-    { name: 'Armor plating', cost: 5, takes: .7, most: 2 },      // harm to that part, for the rest of the run
-    { name: 'Master training', cost: 5 },
-    { name: 'Save the silver', cost: 0 },
-  ],
 };
 
 export const PRACTICE = { lootEvery: 3.5, rockEvery: 9, rockDamage: 15, fireEvery: 26, warnAt: 12, choiceAt: 80, length: 110 };

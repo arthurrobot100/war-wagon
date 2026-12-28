@@ -1,5 +1,6 @@
 // The record of a run: what the host can download from the end screen. No names and nothing about anyone's computer, just the game.
-import { VERSION, NIGHTS, PARTS, ROADS, REST, SPELLS } from './rules.js';
+import { VERSION, NIGHTS, PARTS, ROADS, SPELLS } from './rules.js';
+import { SHOP } from './shop.js';
 import { ARTIFACTS } from './artifacts.js';
 
 const SEATS = ['front', 'back', 'inside'], BOLTS = ['basic', 'sharp', 'frost', 'fire'], LOOT = ['silver', 'herbs', 'moonstones'], POTIONS = ['Mend', 'Haste', 'Frost'], JOBS = ['forge', 'healer', 'repairs'], KINDS = { w: 'wolves', d: 'dire wolves', a: 'armored wolves', b: 'bats', i: 'wisps', s: 'archers', v: 'vampire lord' }, CAUSES = { ...KINDS, rocks: 'rocks', fire: 'fire' };
@@ -45,7 +46,7 @@ export function tick(w) {
 /* what everyone chose at camp, noted just before the wagon sets off */
 export function campNote(w, bought) {
   const n = now(w); if (!n || w.practice) return; const name = s => ARTIFACTS[w.offers[s]?.[w.chosen[s]]]?.name || 'ran out of time';
-  n.camp = { offered: Object.fromEntries(SEATS.map(s => [s, w.offers[s].map(k => ARTIFACTS[k].name)])), picked: Object.fromEntries(SEATS.map(s => [s, name(s)])), votes: Object.fromEntries(SEATS.map(s => [s, REST.shop[w.jobs[s]]?.name || 'none'])), bought: bought ? REST.shop[bought.of].name + (bought.part != null ? ` (${part(bought.part)})` : '') : 'nothing' };
+  n.camp = { forSale: w.shop.items.map(k => `${SHOP[k].name}, ${SHOP[k].cost} silver`), offered: Object.fromEntries(SEATS.map(s => [s, w.offers[s].map(k => ARTIFACTS[k].name)])), picked: Object.fromEntries(SEATS.map(s => [s, name(s)])), votes: Object.fromEntries(SEATS.map(s => [s, w.jobs[s] == null ? 'none' : SHOP[w.shop.items[w.jobs[s]]]?.name || 'Save the silver'])), bought: bought ? SHOP[bought.of].name + (bought.part != null ? ` (${part(bought.part)})` : '') : 'nothing' };
 }
 
 /* the whole file */

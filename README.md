@@ -40,6 +40,7 @@ If any part of the wagon reaches zero, the run is over. The host can start at a 
 - `artifacts.js`: every artifact
 - `roof.js`: the view from outside
 - `inside.js`: the wagon keeper's screen
+- `shop.js`: what the camp sells, how long each thing lasts and what it costs
 - `log.js`: the record of each run that the host can download from the end screen
 - `bench-dwarves.js`, `bench-potions.js`, `bench-runes.js`: the three workbenches
 - `looks.js`: drawings

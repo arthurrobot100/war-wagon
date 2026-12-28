@@ -1,4 +1,5 @@
 // Bots: they fill empty places in the crew. A bot plays through the same inputs as a person, and sees only what a player's screen would show.
+import { SHOP, SAVE } from './shop.js';
 import { BOW, BREW, FORGE, HOOK, REPAIR, SCENT, SPELLS, ENEMIES, DWARVES, REST } from './rules.js';
 import { View } from './view.js';
 import { emptyInput, nextCount, clamp, elected } from './world.js';
@@ -26,7 +27,7 @@ export class Bot {
     else {
       // a bot votes with the people, once they all have. A crew of bots makes up its own mind
       const folk = ['front', 'back', 'inside'].map((s, i) => v.seats[s]?.on && !v.seats[s].bot ? i : -1).filter(i => i >= 0), votes = [0, 1, 2].map(i => folk.includes(i) ? r.job[i] : -1); if (folk.some(i => votes[i] < 0)) return;
-      const low = Math.min(...v.hp) < v.most * .5, sells = k => r.spare >= REST.shop[k].cost + 5 && (k !== 1 || r.part >= 0) && (k !== 2 || r.dwarf > 0), want = folk.length ? elected(votes) : low && sells(0) ? 0 : v.night % 2 && sells(2) ? 2 : sells(1) ? 1 : sells(0) ? 0 : 3;
+      const low = Math.min(...v.hp) < v.most * .5, sells = k => SHOP[r.items[k]] && r.spare >= SHOP[r.items[k]].cost + 5, want = folk.length ? elected(votes) : low && r.items[0] === 'repair' && sells(0) ? 0 : [2, 1, 0].find(sells) ?? SAVE;
       if (r.job[me] !== want) { this.input.job = [nextCount(), want]; this.restT = 1.5; return; }
     }
     if (r.got[me] >= 0 && !r.ready[me]) { this.input.ready = [nextCount(), 1]; this.restT = 1.5; }
@@ -78,12 +79,12 @@ export class Bot {
     if (!job && v.open('spells') && v.stash[2] > (v.open('forks') && !v.boss ? 1 : 0)) { const k = v.holding < SPELLS.holds ? [1, 0, 2].find(k => !v.charges[k] && !v.runes[k]) : null; if (k != null && (this.castT -= dt) <= 0) { inp.charm = [nextCount(), k]; this.castT = 1.5; } }
     // potions
     this.gems = Math.min(this.full, this.gems + hands * this.skill.gems); this.burstT = (this.burstT || 0) - hands;
-    if (this.burstT <= 0 && this.gems < this.full * .6 && v.stash[1] >= SCENT.limit[1] - 3) { inp.bursts++; this.gems = Math.min(this.full, this.gems + 11); this.burstT = 2.5; }
-    if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= SCENT.limit[1] - 1, bubbled = [...v.foes.values()].filter(e => e.sh && e.hp > 0).length, k = low < 55 || bubbled > 2 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
+    if (this.burstT <= 0 && this.gems < this.full * .6 && v.stash[1] >= v.limit(1) - 3) { inp.bursts++; this.gems = Math.min(this.full, this.gems + 11); this.burstT = 2.5; }
+    if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= v.limit(1) - 1, bubbled = [...v.foes.values()].filter(e => e.sh && e.hp > 0).length, k = low < 55 || bubbled > 2 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
     // spells are cast when they will help
     if ((this.wanderT -= dt) <= 0) {
       this.wanderT = .8; const boss = v.boss; if (v.charges[1] && (foes > 8 || boss)) inp.casts[1]++; else if (v.charges[0] && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charges[2] && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
-      if (v.scent?.of === 2 && v.stash[2] <= SCENT.limit[2] + 6) inp.buys++;
+      if (v.scent?.of === 2 && v.stash[2] <= v.limit(2) + 6) inp.buys++;
       const least = k => Math.min(v.ammo[0][k], v.ammo[1][k]); const lack = [...v.needs(0), ...v.needs(1)].find(k => v.canMake(k) && v.stash[0] >= FORGE.costs[k]); inp.make = lack ? lack : least(1) < 10 ? 1 : v.canMake(3) && v.stash[0] >= FORGE.costs[3] && least(3) < 20 ? 3 : least(1) < 24 ? 1 : v.canMake(2) && least(2) < 8 ? 2 : least(1) < 30 ? 1 : v.canMake(3) ? 3 : 1;
     }
     // the dwarves' abilities: each one takes a look and a tap

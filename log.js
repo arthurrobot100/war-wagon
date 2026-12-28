@@ -15,7 +15,7 @@ const wagon = w => Object.fromEntries(w.hp.map((h, i) => [part(i), r(h)])), stas
 function begin(w) {
   w.log.next = 0; w.log.nights.push({
     night: w.night, name: NIGHTS.list[w.night - 1]?.name, start: { wagon: wagon(w), stash: stash(w), dwarves: w.dwarves.map(d => `${JOBS[d.at]}, stars ${d.stars.join('/')}`) },
-    kills: { front: {}, back: {}, other: {} }, shots: shooters(() => zero(BOLTS)), hits: shooters(() => zero(BOLTS)), blockedByBubbles: { front: 0, back: 0 }, loot: shooters(() => zero(LOOT)), falls: { front: 0, back: 0 },
+    kills: { front: {}, back: {}, other: {} }, shots: shooters(() => zero(BOLTS)), hits: shooters(() => zero(BOLTS)), blockedByBubbles: { front: 0, back: 0 }, loot: shooters(() => zero(LOOT)), falls: { front: 0, back: 0 }, crates: { came: 0, opened: 0, pulls: { front: 0, back: 0 } }, firesPumpedOut: { front: 0, back: 0 },
     damage: { back: {}, middle: {}, front: {} }, lowest: { back: 999, middle: 999, front: 999, frontShooter: 100, backShooter: 100 }, firesStarted: { back: 0, middle: 0, front: 0 },
     inside: { repairTaps: 0, fireTaps: 0, forged: zero(BOLTS.slice(1)), potions: zero(POTIONS), abilities: zero(JOBS), spells: zero(SPELLS.names), puzzlesSolved: 0, burstGems: 0, moonstonesForHelp: 0 }, events: [], timeline: [],
   });
@@ -25,6 +25,8 @@ export function note(w, e) {
   if (w.practice || !w.log) return; if (e.k === 'night') { begin(w); return; } const n = now(w); if (!n) return; const say = t => { if (n.events.length < 400) n.events.push(`${clock(w.t)} ${t}`); }, who = e.who === 'front' || e.who === 'back' ? e.who : null, I = n.inside;
   if (e.k === 'rest') n.end = { wagon: wagon(w), stash: stash(w) };
   if (e.k === 'down') add(n.kills[who || 'other'], KINDS[e.d] || e.d); else if (e.k === 'bolt' && who) add(n.shots[who], BOLTS[e.s]); else if (e.k === 'grab' && who) add(n.loot[who], LOOT[e.l]);
+  else if (e.k === 'supply') { n.crates.came++; say('a supply crate rolls by'); } else if (e.k === 'pull' && who) n.crates.pulls[who]++; else if (e.k === 'opened') { n.crates.opened++; say('supply crate opened'); } else if (e.k === 'missed') say(`supply crate gone, ${e.left} pulls short`);
+  else if (e.k === 'out' && who) { n.firesPumpedOut[who]++; say(`${who} shooter pumps out the fire at the ${part(e.part)}`); }
   else if (e.k === 'fix') I.repairTaps++; else if (e.k === 'douse' || e.k === 'out') { I.fireTaps++; if (e.k === 'out') say(`fire out at the ${part(e.part)}`); }
   else if (e.k === 'fire') { n.firesStarted[part(e.part)]++; say(`fire starts at the ${part(e.part)}`); } else if (e.k === 'fizzle') say(`a fire at the ${part(e.part)} fizzles out`);
   else if (e.k === 'made') { add(I.forged, BOLTS[e.what]); say(`forge sends up ${BOLTS[e.what]} bolts`); } else if (e.k === 'used') I.abilities[JOBS[e.at]]++; else if (e.k === 'healed') say('healer patches up both shooters'); else if (e.k === 'braced') say(`repairs brace the ${part(e.part)}`);

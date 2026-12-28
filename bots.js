@@ -48,8 +48,11 @@ export class Bot {
       let best = null, score = 900; for (const e of v.foes.values()) { if (e.hp <= 0) continue; const w = this.worth(e) + (e === this.mark ? -25 : 0) + (e.sh && !(v.ammo[v.mine][e.sh] > 0) ? 500 : 0); if (w < score) { score = w; best = e; } }
       if (best !== this.mark) { this.mark = best; this.ready = Math.max(this.ready, this.skill.react * (.6 + Math.random() * .8)); } this.think = .3; this.err = noise() * this.skill.wobble * 2.1;
     }
+    const end = this.seat === 'front' ? 2 : 0, wet = v.fires[end] > 0 ? end : v.fires[1] > 0 ? 1 : -1;
     const near = [...v.foes.values()].filter(e => e.hp > 0 && !ENEMIES[e.k].fly && Math.sign(e.x) === this.side && Math.abs(e.x) < 235).length;
+    inp.pump = wet >= 0 && !near && !(this.mark && (this.mark.st === 'dive' || this.worth(this.mark) < 170)) ? 1 : 0; if (inp.pump) return;      // a quiet moment and a fire: man the pump
     if (this.hookReady <= 0 && !v.hook) {
+      const c = v.crate; if (c && c.x * this.side > 75 && Math.abs(c.x) < 380 && near < 3 && Math.random() < dt * 2.4) { v.throwHook(c.x - 14 + noise() * 12, 18 + noise() * 8); this.hookReady = HOOK.reload + .5; this.ready = Math.max(this.ready, .3); return; }
       const rock = v.rocks.find(r => Math.sign(r.x) === this.side && Math.abs(r.x) < 370 && Math.abs(r.x) > 150), loot = near < 4 && v.loot.find(l => Math.sign(l.x) === this.side && Math.abs(l.x) < 370);
       if (rock && Math.random() < dt * 3.2) { const x = rock.x - Math.sign(rock.x) * rock.v * .22; v.throwHook(x + noise() * 14, 16 + noise() * 10); this.hookReady = HOOK.reload + .45; this.ready = Math.max(this.ready, .3); }
       else if (loot && Math.random() < dt * 2.6) { v.throwHook(loot.x + noise() * 16, loot.y + noise() * 12); this.hookReady = HOOK.reload + .45; this.ready = Math.max(this.ready, .3); }

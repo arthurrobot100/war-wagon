@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 26;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 27;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -29,7 +29,7 @@ export const NIGHTS = {
   ],
   packsAt: [36, 70, 102], // seconds into the night
   packGap: 26,            // how closely a pack runs together: tight enough for a Fire bolt to catch several
-  tougher: [1, 1.05, 1.15, 1.45, 1.85, 2.2, 2.45],   // enemies have this many times the health on each night (not the vampire lord)
+  tougher: [1, 1.05, 1.15, 1.45, 2, 2.5, 2.85],   // enemies have this many times the health on each night (not the vampire lord)
   faster: 2.2,            // and run this much quicker with each night
   drops: [.9, .68, .5, .38, .3, .25, .22],     // and carry less loot, so what you have matters
 };
@@ -102,6 +102,10 @@ export const BOW = {
 export const STAMINA = { shot: .1, rest: .7, refill: .8, tiresAt: .5, weakest: .25 };
 export const strength = e => e >= STAMINA.tiresAt ? 1 : STAMINA.weakest + (1 - STAMINA.weakest) * Math.max(0, e) / STAMINA.tiresAt;
 export const HOOK = { reload: .4, speed: 950, reach: 34 };   // only grabs loot, never uses a bolt
+/* A supply crate rolls the whole length of the road twice a night, past the front shooter first and then the back. Both can hook it, and every pull counts. */
+export const CRATE = { at: [16, 50], jitter: 3, startsAt: 420, speed: 60, pulls: 8, silver: 3, herbs: 1, moonstones: 1 };   // what is inside: the silver, and then either the herbs or the moonstone
+/* Each shooter has a water pump for a quiet moment. It works on his own end first, then on the middle. */
+export const PUMP = { water: 2.1 };                 // how much fire it puts out each second
 export const DROPS = { silver: .56, herbs: .35, stays: 7 };   // the rest are moonstones
 
 export const DWARVES = {

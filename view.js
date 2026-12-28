@@ -1,7 +1,7 @@
 // What each player's screen knows: it follows the host's updates and fills in the movement between them.
 // A crossbow's own hits are decided on its own screen, so a slow connection never costs a shot.
 import { SHOP } from './shop.js';
-import { WAGON, NIGHTS, UNLOCK, ENEMIES, BOW, STAMINA, ARCHERS, BREW, SCENT, strength, HOOK, PRACTICE, SPELLS, STORY, SHOOTER } from './rules.js';
+import { WAGON, NIGHTS, UNLOCK, ENEMIES, BOW, STAMINA, ARCHERS, CRATE, BREW, SCENT, strength, HOOK, PRACTICE, SPELLS, STORY, SHOOTER } from './rules.js';
 import { boltDamage, nextCount, clamp, num, list } from './world.js';
 import { ARTIFACTS } from './artifacts.js';
 
@@ -16,7 +16,7 @@ export class View {
     this.seat = seat; this.phase = 'camp'; this.dist = 0; this.target = null; this.hp = [100, 100, 100]; this.most = 100; this.aim = { front: .1, back: .1 }; this.want = { front: .1, back: .1 }; this.seats = {};
     this.bolts = []; this.puffs = []; this.foes = new Map(); this.loot = []; this.gone = new Map(); this.flying = []; this.fallen = []; this.stash = [0, 0, 0]; this.ammo = [[0, 0, 0, 0], [0, 0, 0, 0]]; this.used = []; this.use = 1; this.shot = 0;
     this.jolt = 0; this.lastEvent = 0; this.news = []; this.heard = []; this.struck = []; this.night = 1; this.nightT = 0; this.storyT = 0; this.banner = 0; this.over = null; this.clock = 0; this.zaps = []; this.flash = 0; this.level = 0; this.nums = []; this.blasts = []; this.booms = []; this.popped = 0;
-    this.practice = this.paused = false; this.dwarves = []; this.able = [0, 0, 0]; this.braced = [0, 0, 0]; this.plates = [0, 0, 0]; this.kept = {}; this.tonight = {}; this.fizzles = 0; this.energy = 1; this.energies = [1, 1]; this.tiredAt = -9; this.hurtT = [0, 0]; this.crank = { front: 0, back: 0 }; this.crew = [100, 100]; this.down = [0, 0]; this.boosts = [0, 0, 0, 0]; this.fork = null; this.way = 0; this.wayT = 0; this.wayLook = 0; this.wayMix = 0; this.shout = null; this.frostMix = 0; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.fires = [0, 0, 0]; this.pack = 0; this.scent = null; this.arts = [[], [], []]; this.rest = null; this.hook = null; this.hooked = 0; this.rocks = []; this.flung = []; this.rocksHooked = 0;
+    this.practice = this.paused = false; this.dwarves = []; this.able = [0, 0, 0]; this.braced = [0, 0, 0]; this.plates = [0, 0, 0]; this.kept = {}; this.tonight = {}; this.fizzles = 0; this.energy = 1; this.energies = [1, 1]; this.tiredAt = -9; this.hurtT = [0, 0]; this.crank = { front: 0, back: 0 }; this.crew = [100, 100]; this.down = [0, 0]; this.boosts = [0, 0, 0, 0]; this.fork = null; this.way = 0; this.wayT = 0; this.wayLook = 0; this.wayMix = 0; this.shout = null; this.frostMix = 0; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.fires = [0, 0, 0]; this.pack = 0; this.scent = null; this.arts = [[], [], []]; this.rest = null; this.hook = null; this.hooked = 0; this.rocks = []; this.crate = null; this.pumps = [-1, -1]; this.cratePulls = 0; this.flung = []; this.rocksHooked = 0;
   }
   get moving() { return !this.paused && (this.phase === 'ride' || this.phase === 'story'); }
   get mine() { return this.seat === 'front' ? 0 : this.seat === 'back' ? 1 : 2; }
@@ -57,6 +57,7 @@ export class View {
     }
     for (const id of this.foes.keys()) if (!here.has(id)) this.foes.delete(id);
     this.loot = list(s.l).slice(0, 60).filter(Array.isArray).map(([id, k, x, y, t]) => ({ id, k: clamp(num(k) | 0, 0, 2), x: num(x), y: num(y), t: num(t) })).filter(l => !(this.gone.get(l.id) > this.clock));
+    { const c = list(s.sup), was = this.crate; this.crate = c.length === 3 && s.ph === 'ride' ? { id: c[0], x: was?.id === c[0] ? was.x + (num(c[1]) - was.x) * .5 : num(c[1]), left: num(c[2]), shake: was?.shake || 0 } : null; } this.pumps = [0, 1].map(k => num(s.pu?.[k], -1));
     this.rocks = list(s.rk).slice(0, 12).filter(Array.isArray).map(([id, x, v]) => { const was = this.rocks.find(r => r.id === id); return { id, x: was ? was.x + (num(x) - was.x) * .5 : num(x), v: num(v) }; }).filter(r => !(this.gone.get(r.id) > this.clock));
     for (const e of list(s.ev)) if (num(e.id) > this.lastEvent) { this.lastEvent = e.id; this.show(e); }
   }
@@ -64,6 +65,8 @@ export class View {
     const part = three.includes(e.part) ? e.part : null, x = num(e.x), y = num(e.y);
     if (e.k === 'bolt') { if (e.who !== this.seat) { this.bolt(e.who === 'front' ? 'front' : 'back', num(e.a), clamp(num(e.s) | 0, 0, 3), false, strength(num(e.p, 1))); this.heard.push([e.who === 'front' ? 100 : -100, num(e.s), strength(num(e.p, 1))]); } return; }
     if (e.k === 'cover') { if (e.who !== this.seat) this.cover(e.who === 'front' ? 'back' : 'front', clamp(num(e.s) | 0, 0, 3), false, strength(num(e.p, 1))); return; }
+    if (e.k === 'pull') { if (this.crate) this.crate.shake = 1; this.burst(x, 26, 'wood', 6); this.number(x, 62, e.left ? `${num(e.left)} to go` : 'Open!', '#ffd77a'); }
+    if (e.k === 'opened') { this.burst(x, 24, 'wood', 22); this.burst(x, 24, 'spark', 14); list(e.got).slice(0, 3).forEach((n, k) => { for (let i = 0; i < Math.min(6, num(n)); i++) this.flying.push({ k, x: x + (Math.random() - .5) * 50, y: 24 + Math.random() * 24, t: -i * .07 }); }); this.shout = { text: 'Supplies!', c: '#ffd77a', t: 2.2 }; }
     if (e.k === 'fizzle' && part !== null) this.puff(part, 'steam', 12); if (e.k === 'bought') this.bought = e.of === 'plate' ? `The ${['back', 'middle', 'front'][part ?? 1]} has armor plating!` : SHOP[e.of]?.done || '';
     if (e.k === 'bump' && part !== null) { this.jolt = 1; this.puff(part, 'dust', 9); } if (e.k === 'fix' && part !== null) this.puff(part, 'spark', 4); if ((e.k === 'douse' || e.k === 'out') && part !== null) this.puff(part, 'steam', e.k === 'out' ? 12 : 4);
     if (e.k === 'bite' && part !== null) { const w = this.foes.get(e.w); if (w) w.lunge = 1; e.kind = w?.k; this.jolt = Math.max(this.jolt, w?.k === 'd' ? .7 : .2); this.puff(part, 'wood', 4); }
@@ -128,6 +131,7 @@ export class View {
       const q = dt / 4; h.x += h.vx * q; h.y += h.vy * q; h.out -= HOOK.speed * q;
       for (const l of this.loot.filter(l => Math.hypot(h.x - l.x, h.y - l.y) < HOOK.reach * (all ? 1.8 : 1))) { this.report(input, l.id, 0); this.gone.set(l.id, this.clock + 2); this.loot = this.loot.filter(o => o !== l); this.hooked++; if (!all) { h.back = true; break; } }
       const k = this.rocks.find(r => Math.hypot(h.x - r.x, h.y - 16) < HOOK.reach + 6); if (k) { this.report(input, k.id, 0); this.gone.set(k.id, this.clock + 2); this.rocks = this.rocks.filter(r => r !== k); this.rocksHooked++; this.fling(k.x); this.news.push({ k: 'cleared' }); h.back = true; }
+      if (!h.back && this.crate && Math.hypot(h.x - this.crate.x, h.y - 18) < HOOK.reach + 8) { this.report(input, this.crate.id, 0); this.crate.shake = 1; this.cratePulls++; this.news.push({ k: 'yank', x: this.crate.x }); h.back = true; }
       if (h.out <= 0 || h.y < 0) h.back = true;
     }
   }
@@ -137,6 +141,7 @@ export class View {
     if (this.target !== null) { this.target += speed * dt; const gap = this.target - this.dist; if (Math.abs(gap) > 400) this.dist = this.target; else this.dist += gap * Math.min(1, dt * 4); }
     for (const k of ['front', 'back']) this.aim[k] = k === this.seat ? input.aim : this.aim[k] + (this.want[k] - this.aim[k]) * Math.min(1, dt * 14);
     for (const e of this.foes.values()) { if (e.v && !e.biting && this.phase === 'ride') { const m = Math.sign(e.want) * e.v * dt; e.x -= m; e.want -= m; } e.x += (e.want - e.x) * Math.min(1, dt * 9); e.y += (e.wantY - e.y) * Math.min(1, dt * 9); e.step += dt * (e.k === 'd' ? 8 : 11) * (e.cold ? .5 : 1); e.lunge = Math.max(0, e.lunge - dt * 3); e.flash = Math.max(0, e.flash - dt); }
+    if (this.crate) { if (this.phase === 'ride') this.crate.x -= CRATE.speed * dt; this.crate.shake = Math.max(0, this.crate.shake - dt * 4); }
     if (this.phase === 'ride') for (const r of this.rocks) r.x -= Math.sign(r.x) * r.v * dt; for (const f of this.flung) { f.t -= dt; f.vy -= 480 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += Math.sign(f.vx) * dt * 9; } this.flung = this.flung.filter(f => f.t > 0);
     if (this.hook) this.flyHook(dt, input);
     for (const b of this.bolts) for (let k = 0; k < 3 && b.t > 0; k++) { const q = dt / 3; b.t -= q; b.vy -= BOW.gravity * q; b.x += b.vx * q; b.y += b.vy * q; if (this.phase === 'ride' && this.strike(b, input)) b.t = 0; else if (b.y < 2) { b.t = 0; if (b.type === 3 && this.phase === 'ride') this.blast(b, input); } }   // short steps, so a fast bolt cannot jump over a wolf

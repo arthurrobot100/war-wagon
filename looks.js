@@ -153,6 +153,19 @@ export function gem(g, k, x, y, s = 1) {
   else { poly(g, INK, x, y - 13 * s, x + 11 * s, y - 2 * s, x, y + 13 * s, x - 11 * s, y - 2 * s); poly(g, '#b7a4ff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y + 10 * s, x - 8 * s, y - 2 * s); poly(g, '#e6deff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y); }
 }
 /* A rock on the road, turning as it comes. */
+/* the supply crate, on its own little wheels, with a mark for every pull it still needs */
+export function supplies(g, c, t) {
+  g.save(); g.translate(c.x + Math.sin(t * 60) * c.shake * 3, 0); g.rotate(Math.sin(t * 47) * c.shake * .07);
+  for (const x of [-15, 15]) { dot(g, INK, x, -5, 7.5); dot(g, '#b98a55', x, -5, 5); }
+  box(g, INK, -26, -44, 52, 38, 4); box(g, '#c08a4a', -23.5, -41.5, 47, 33, 2); for (const y of [-31, -20]) line(g, '#8a5f30', 2, -23, y, 23, y); line(g, '#e0ab66', 5, -20, -12, 20, -38); g.strokeStyle = '#8a5f30'; g.lineWidth = 3; g.strokeRect(-22, -40, 44, 30);
+  box(g, INK, -8, -32, 16, 14, 3); dot(g, '#ffd77a', 0, -25, 4.5); g.restore();
+  for (let i = 0; i < c.left; i++) { const x = c.x + (i - (c.left - 1) / 2) * 8; dot(g, INK, x, -55, 4.2); dot(g, '#ffd77a', x, -55, 2.8); }
+}
+/* water from a shooter's pump, falling on the fire below */
+export function water(g, seat, part, t) {
+  const sx = seat ? -60 : 60, ex = -73.4 + part * 73.4; for (let i = 0; i < 16; i++) { const k = (t * 1.7 + i / 16) % 1, x = sx + (ex - sx) * k + Math.sin(i * 7) * 6 * k, y = -142 - Math.sin(k * Math.PI) * 26 + 84 * k * k; dot(g, i % 3 ? '#8fd8ffcc' : '#e6f7ffdd', x, y, 4.4 - k * 1.2); }
+  for (let i = 0; i < 4; i++) { const k = (t * .9 + i / 4) % 1; dot(g, `rgba(235,242,250,${.4 * (1 - k)})`, ex + Math.sin(i * 5 + t) * 16, -70 - k * 50, 7 + k * 9); }
+}
 export function boulder(g, x, y, turn, s = 1) {
   g.save(); g.translate(x, -y); g.scale(s, s); g.rotate(turn); const p = [-19, 5, -15, -11, -3, -18, 12, -14, 19, -1, 14, 12, 1, 18, -13, 15]; poly(g, INK, ...p.map(v => v * 1.17)); poly(g, '#8f8a96', ...p); poly(g, '#aca7b3', -15, -11, -3, -18, 12, -14, 3, -5, -9, -2); poly(g, '#6e6975', 14, 12, 1, 18, -13, 15, -2, 8); line(g, '#5d5864', 2, 3, -5, 8, 3, 5, 10); g.restore();
 }

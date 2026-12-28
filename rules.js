@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 23;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 24;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -121,7 +121,7 @@ export const SHOOTER = { health: 100, bite: 9, direBite: 18, rock: 5, downFor: 9
 
 export const BREW = {
   gems: 22, herbs: 2, mend: 20,             // to every part, and it washes every bubble off
-  burst: 2, bursts: 3,                      // herbs for one burst gem, which clears its whole row, and how many the board can hold
+  burst: 2, bursts: 5,                      // herbs for one burst gem, which clears its whole row, and how many the board can hold
   haste: { lasts: 9, reload: .6, pierce: 2, damage: 1.25 },   // each bolt passes through this many more enemies, on top of Needle points
   frost: { lasts: 8, slow: .55 },        // also puts out every fire
 };

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=23","./artifacts.js":"./artifacts.js?v=23","./connect.js":"./connect.js?v=23","./world.js":"./world.js?v=23","./view.js":"./view.js?v=23","./roof.js":"./roof.js?v=23","./inside.js":"./inside.js?v=23","./looks.js":"./looks.js?v=23","./story.js":"./story.js?v=23","./ending.js":"./ending.js?v=23","./bots.js":"./bots.js?v=23","./sounds.js":"./sounds.js?v=23","./bench-dwarves.js":"./bench-dwarves.js?v=23","./bench-potions.js":"./bench-potions.js?v=23","./bench-runes.js":"./bench-runes.js?v=23"}}
+{"imports":{"./rules.js":"./rules.js?v=24","./artifacts.js":"./artifacts.js?v=24","./connect.js":"./connect.js?v=24","./world.js":"./world.js?v=24","./view.js":"./view.js?v=24","./roof.js":"./roof.js?v=24","./inside.js":"./inside.js?v=24","./looks.js":"./looks.js?v=24","./story.js":"./story.js?v=24","./ending.js":"./ending.js?v=24","./bots.js":"./bots.js?v=24","./sounds.js":"./sounds.js?v=24","./bench-dwarves.js":"./bench-dwarves.js?v=24","./bench-potions.js":"./bench-potions.js?v=24","./bench-runes.js":"./bench-runes.js?v=24"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -91,6 +91,12 @@ fieldset{border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:1fr
 @media(max-height:760px){#restbox{padding:6px 16px}#restbox>div{padding:8px 20px}#restbox h2{font-size:26px}#news{margin:4px 0;padding:7px 14px}.cards button{padding:8px 10px}#restbox h3{margin:8px 0 6px}#arthead{margin:6px 0}#ready{margin-top:8px;min-height:46px}#restbox p{margin:3px 0}}
 @media(max-width:480px){.pours small{display:none}#burst,#reshuffle{padding:4px 6px;font-size:13px}.quiver{display:none}.sign .rate{float:none;margin-left:8px}#who{order:9;flex-basis:100%;font-size:13px}#benches{grid-template-columns:100px 1fr}#rail button{font-size:15px}#bd .slot{padding:2px}.skills{gap:0}.skills span{grid-template-columns:1fr;justify-items:center;gap:0;padding:1px 2px;font-size:14px}.skills .ic{width:14px;height:14px}.sign .about{display:none}.station{grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1fr;gap:4px 6px}.sign{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between}.use{min-height:34px;margin:0;flex:1;max-width:210px;font-size:14px}.use.ready{font-size:14px}#bd{padding:8px;gap:6px}.stash small{display:none}#runeplay{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}#runebuy,#runehint{grid-column:auto}#runeplay>div:not(#how){grid-template-columns:repeat(3,1fr);gap:6px}#runeplay>div:not(#how) button{padding:4px;font-size:14px;min-height:42px}#runetime{font-size:20px;padding:6px}#runeside{grid-column:span 2!important;align-self:center;font-size:14px}#runetime[hidden]+#runeside{grid-column:1/-1!important}#runeplay p{grid-column:1/-1}#bar button{padding:6px 10px}#wagon button{font-size:16px;min-height:62px}#peek{width:82px;padding:6px}#via{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* The bar and the message line keep one height, whatever they say, so nothing under a finger ever moves */
+#say{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;height:58px;box-sizing:border-box;flex:none}#note{line-height:21px;max-height:42px;overflow:hidden}
+@media(min-width:900px){#bar{flex-wrap:nowrap;height:56px;gap:6px 14px}#bar>*{flex:none}#bar #who{flex:1 1 0;min-width:0;max-height:48px;overflow:hidden;gap:1px 14px;font-size:14px;line-height:1.15}#bar .ver{width:7.4em;white-space:normal!important;line-height:1.15;text-align:right}}
+@media(max-width:899px){#bar{gap:6px 10px;height:84px;align-content:start;overflow:hidden}#bar button{padding:6px 10px;font-size:14px}#when{font-size:15px;padding:3px 8px}#leave{margin-right:auto}#bar #who{order:8;flex:1 1 70%;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:13px;height:20px}#bar .ver{order:9;font-size:12px}#say{height:78px}#note{max-height:63px;font-size:15px}}
+@media(max-width:600px){#bar{height:132px}#when{font-size:14px;letter-spacing:0}#bar .ver{display:none}}
+@media(max-width:700px){#say{grid-template-columns:1fr;height:98px}#note{max-height:63px;height:63px;font-size:15px}.stash{justify-self:end}}
 </style>
 </head>
 <body>
@@ -280,7 +286,9 @@ let screen = '', storyPanel = -1, endT = 0;   // endT: how far into the victory 
 $('next').onclick = () => { endT = (sceneAt(endT) + 1) * SCENE; };
 function stage() {
   const v = game.view, p = v.phase, hosting = !!game.world;
-  const w = p === 'ride' ? `${v.practice ? 'Practice' : `${v.level ? `${ROADS[v.level].name}, night` : 'Night'} ${v.night} of ${NIGHTS.list.length}`}  ·  ${v.boss ? 'Defeat him' : v.left > 0 ? `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} left` : 'Hold on'}${v.fork && !v.fork.solved ? `  ·  Fork in ${Math.max(0, Math.ceil(v.fork.left))}s` : v.way ? `  ·  ${v.way === 2 ? 'Rough' : 'Safe'} road ${Math.max(0, Math.ceil(v.wayT))}s` : ''}` : p === 'rest' ? v.practice ? 'Practice camp' : `Night ${v.night} survived` : ''; $('when').hidden = !w; if ($('when').textContent !== w) $('when').textContent = w; $('when').classList.toggle('fork', p === 'ride' && !!v.fork && !v.fork.solved); $('when').classList.toggle('rough', p === 'ride' && v.way === 2); $('when').classList.toggle('safe', p === 'ride' && v.way === 1);
+  const clock = v.left > 0 ? `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} left` : 'Hold on', way = p !== 'ride' ? '' : v.fork && !v.fork.solved ? `Fork in ${Math.max(0, Math.ceil(v.fork.left))}s` : v.way ? `${v.way === 2 ? 'Rough' : 'Safe'} road ${Math.max(0, Math.ceil(v.wayT))}s` : '';
+  // news about the road takes the night's place, so the bar never grows and pushes everything down
+  const w = way ? `${way}  ·  ${clock}` : p === 'ride' ? `${v.practice ? 'Practice' : `${v.level ? `${ROADS[v.level].name}, night` : 'Night'} ${v.night} of ${NIGHTS.list.length}`}  ·  ${v.boss ? 'Defeat him' : v.left > 0 ? `${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')} left` : 'Hold on'}` : p === 'rest' ? v.practice ? 'Practice camp' : `Night ${v.night} survived` : ''; $('when').hidden = !w; if ($('when').textContent !== w) $('when').textContent = w; $('when').classList.toggle('fork', p === 'ride' && !!v.fork && !v.fork.solved); $('when').classList.toggle('rough', p === 'ride' && v.way === 2); $('when').classList.toggle('safe', p === 'ride' && v.way === 1);
   const won = p === 'over' && !!v.over?.won;
   if (p !== screen) {
     screen = p; endT = 0; const riding = p === 'ride' || (p === 'over' && !won), keeper = game.seat === 'inside'; storyPanel = -1;
@@ -384,7 +392,7 @@ const showVersion = t => document.querySelectorAll('.ver').forEach(e => { e.text
 let newer = 0, asking = false;
 function takeNewer() {
   if (!newer || new URLSearchParams(location.search).get('u') === String(newer)) return;
-  if (game ? game.solo || game.view.phase !== 'camp' : $('host').disabled) { showVersion(`Version ${VERSION}. Update ready, loads at camp`); return; }
+  if (game ? game.solo || game.view.phase !== 'camp' : $('host').disabled) { showVersion(`Version ${VERSION}. Update at camp`); return; }
   store.set('ww-code', $('code').value || null); const u = new URL(location.href); u.searchParams.set('u', newer); newer = 0; location.replace(u);
 }
 async function fresher() {

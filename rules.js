@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 24;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 25;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },

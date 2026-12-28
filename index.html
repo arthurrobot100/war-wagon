@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='13' rx='2' fill='%23a9713f'/><circle cx='9' cy='23' r='5' fill='%23f4e7b0'/><circle cx='23' cy='23' r='5' fill='%23f4e7b0'/></svg>">
 <script type="importmap">
-{"imports":{"./rules.js":"./rules.js?v=24","./artifacts.js":"./artifacts.js?v=24","./connect.js":"./connect.js?v=24","./world.js":"./world.js?v=24","./view.js":"./view.js?v=24","./roof.js":"./roof.js?v=24","./inside.js":"./inside.js?v=24","./looks.js":"./looks.js?v=24","./story.js":"./story.js?v=24","./ending.js":"./ending.js?v=24","./bots.js":"./bots.js?v=24","./sounds.js":"./sounds.js?v=24","./bench-dwarves.js":"./bench-dwarves.js?v=24","./bench-potions.js":"./bench-potions.js?v=24","./bench-runes.js":"./bench-runes.js?v=24"}}
+{"imports":{"./rules.js":"./rules.js?v=25","./artifacts.js":"./artifacts.js?v=25","./connect.js":"./connect.js?v=25","./log.js":"./log.js?v=25","./world.js":"./world.js?v=25","./view.js":"./view.js?v=25","./roof.js":"./roof.js?v=25","./inside.js":"./inside.js?v=25","./looks.js":"./looks.js?v=25","./story.js":"./story.js?v=25","./ending.js":"./ending.js?v=25","./bots.js":"./bots.js?v=25","./sounds.js":"./sounds.js?v=25","./bench-dwarves.js":"./bench-dwarves.js?v=25","./bench-potions.js":"./bench-potions.js?v=25","./bench-runes.js":"./bench-runes.js?v=25"}}
 </script>
 <style>
 :root{color-scheme:dark;--ink:#1a1526;--panel:#241830;--night:#171d42;--paper:#f8efdc;--soft:#cbbfd6;--lamp:#ffd77a;--go:#7a4fc0;--bad:#ff9a8f}
@@ -97,6 +97,7 @@ fieldset{border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:1fr
 @media(max-width:899px){#bar{gap:6px 10px;height:84px;align-content:start;overflow:hidden}#bar button{padding:6px 10px;font-size:14px}#when{font-size:15px;padding:3px 8px}#leave{margin-right:auto}#bar #who{order:8;flex:1 1 70%;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:13px;height:20px}#bar .ver{order:9;font-size:12px}#say{height:78px}#note{max-height:63px;font-size:15px}}
 @media(max-width:600px){#bar{height:132px}#when{font-size:14px;letter-spacing:0}#bar .ver{display:none}}
 @media(max-width:700px){#say{grid-template-columns:1fr;height:98px}#note{max-height:63px;height:63px;font-size:15px}.stash{justify-self:end}}
+#saverow{margin-top:12px;align-items:center;gap:6px 14px}#saverow[hidden]{display:none}#saved{color:var(--lamp);font-size:15px}
 </style>
 </head>
 <body>
@@ -162,13 +163,14 @@ fieldset{border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:1fr
   <div class="over" id="campbox" hidden><div class="sheet"><span id="campcode">Join code<b class="code" id="bigcode"></b></span><p id="campp"></p><div id="bots" hidden></div><div class="row" id="camprow"><button class="go" id="setoff">Ride out</button><label id="fromlab">Start at <select id="from"></select></label><label id="roadlab">Road <select id="roadpick"></select></label><button id="calm">Practice without wolves</button><p id="roadrule" hidden></p></div></div></div>
   <div class="over" id="storybox" hidden><div class="sheet"><p id="storyp" role="status"></p><div class="row"><button id="skip">Skip the story</button><button id="next" class="go" hidden>Next</button></div></div></div>
   <div id="restbox" hidden><div><h2 id="resth"></h2><p id="restp"></p><div id="news" hidden><b></b><span></span></div><div id="arthead"><h3>Choose one artifact</h3><button id="reroll"></button></div><div class="cards" id="arts"></div><h3>Vote for one thing to buy together <small>two votes win, and a three-way split goes to the inside</small></h3><div class="cards jobs" id="jobs"></div><button id="ready"></button><p id="restw" role="status"></p><p id="have"></p></div></div>
-  <div class="over" id="overbox" hidden><div class="sheet"><h2 id="overh"></h2><p id="overp"></p><p id="overs"></p><div id="deeds"></div><div class="row" id="overrow"><button class="go" id="again">Ride again</button><button id="harder" hidden></button><button id="tocamp">Back to camp</button></div><p id="overw">Waiting for the host to choose</p></div></div>
+  <div class="over" id="overbox" hidden><div class="sheet"><h2 id="overh"></h2><p id="overp"></p><p id="overs"></p><div id="deeds"></div><div class="row" id="overrow"><button class="go" id="again">Ride again</button><button id="harder" hidden></button><button id="tocamp">Back to camp</button></div><div class="row" id="saverow" hidden><button id="saverun">Download this run</button><span id="saved" role="status"></span></div><p id="overw">Waiting for the host to choose</p></div></div>
   <div id="quiet" role="status" hidden>Lost the host. Trying to reconnect.</div>
 </div>
 
 <script type="module">
 import { NET, SEATS, PARTS, NIGHTS, REST, ENEMIES, LOOT, NEWS, ROADS, VERSION, strength } from './rules.js';
 import { host, join, newCode, cleanCode, randomId, ticker } from './connect.js';
+import { runFile } from './log.js';
 import { World, emptyInput, endText, nextCount, boltDamage, elected } from './world.js';
 import { View } from './view.js';
 import { ARTIFACTS } from './artifacts.js';
@@ -283,6 +285,10 @@ window.visualViewport?.addEventListener('resize', snapBack); setInterval(snapBac
 
 /* which screen shows, following the wagon's phase */
 let screen = '', storyPanel = -1, endT = 0;   // endT: how far into the victory ending this screen is
+/* everything the game knows about this run, as a file on the host's own device */
+$('saverun').onclick = () => {
+  const f = runFile(game.world, game.view.seats, game.skill), a = document.createElement('a'), url = URL.createObjectURL(new Blob([f.text], { type: 'application/json' })); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); $('saved').textContent = 'Look in your Downloads folder';
+};
 $('next').onclick = () => { endT = (sceneAt(endT) + 1) * SCENE; };
 function stage() {
   const v = game.view, p = v.phase, hosting = !!game.world;
@@ -294,7 +300,7 @@ function stage() {
     screen = p; endT = 0; const riding = p === 'ride' || (p === 'over' && !won), keeper = game.seat === 'inside'; storyPanel = -1;
     $('inside').hidden = !(riding && keeper); $('roof').hidden = riding && keeper; $('hud').hidden = !(riding && !keeper); $('hud').style.justifyContent = game.seat === 'back' ? 'flex-end' : 'flex-start';
     $('campbox').hidden = p !== 'camp'; $('storybox').hidden = p !== 'story'; $('overbox').hidden = p !== 'over' || won; $('overbox').classList.toggle('won', won); $('next').hidden = !won; $('deeds').replaceChildren(); $('restbox').hidden = p !== 'rest'; restKey = ''; if (p === 'rest') { $('restbox').classList.add('soon'); setTimeout(() => $('restbox').classList.remove('soon'), REST.holdOff * 1000); }
-    $('campcode').hidden = $('camprow').hidden = !hosting; $('skip').hidden = !hosting || won; $('overrow').hidden = !hosting; $('overw').hidden = hosting;
+    $('campcode').hidden = $('camprow').hidden = !hosting; $('skip').hidden = !hosting || won; $('overrow').hidden = !hosting; $('saverow').hidden = !(hosting && game.world.log?.nights.length); $('saved').textContent = ''; $('overw').hidden = hosting;
     if (p === 'over' && v.over) {
       const o = v.over, t = endText(o), worst = (o.hurt || []).indexOf(Math.max(...(o.hurt || [0]))); $('overh').textContent = t.title; $('overp').textContent = t.text;
       const nextRoad = won && hosting ? ROADS[(o.level | 0) + 1] : null; $('harder').hidden = !nextRoad; if (nextRoad) $('harder').textContent = `Try ${nextRoad.name}: ${nextRoad.rule.toLowerCase()}`;

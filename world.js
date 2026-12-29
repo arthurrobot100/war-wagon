@@ -3,7 +3,7 @@
 //
 // Distances are measured from the middle of the wagon: plus is ahead (front), minus is behind (back).
 import { SHOP, LASTS, SAVE } from './shop.js';
-import { VERSION, WAGON, NIGHTS, BUBBLES, ROADS, EMBERS, HOWLING, WITCHING, SCENT, UNLOCK, ENEMIES, WISPS, ARCHERS, WOLVES, ROCKS, SPARKS, FIRE, REPAIR, BOW, STAMINA, DROPS, STORY, CRATE, PUMP, DWARVES, ABILITY, FORGE, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
+import { VERSION, WAGON, NIGHTS, BUBBLES, ROADS, EMBERS, HOWLING, WITCHING, SCENT, UNLOCK, ENEMIES, WISPS, ARCHERS, WOLVES, ROCKS, SPARKS, FIRE, REPAIR, BOW, STAMINA, DROPS, STORY, CRATE, PUMP, RUNES, DWARVES, ABILITY, FORGE, SHOOTER, BREW, FORK, SPELLS, REST, PRACTICE } from './rules.js';
 import { blankLog, note, hurtNote, hitNote, helpNote, campNote, tick } from './log.js';
 import { ARTIFACTS, forSeat } from './artifacts.js';
 
@@ -16,13 +16,13 @@ const BOWS = ['front', 'back'], ALL = ['front', 'back', 'inside'];
 
 let counter = Date.now();             // always goes up, even after a page reload
 export const nextCount = () => ++counter;
-export const emptyInput = () => ({ aim: .1, use: 1, shots: 0, hits: [], taps: [0, 0, 0], moves: [], brew: [0, 0, 0], light: 0, solved: 0, make: 1, charm: [0, 0], charged: 0, casts: [0, 0, 0], uses: [0, 0, 0], energy: 1, buys: 0, bursts: 0, choose: [0, 0], job: [0, 0], ready: [0, 0], rolls: 0, pump: 0 });
+export const emptyInput = () => ({ aim: .1, use: 1, shots: 0, hits: [], taps: [0, 0, 0], moves: [], brew: [0, 0, 0], light: 0, solved: 0, make: 1, fills: 0, casts: [0, 0, 0], uses: [0, 0, 0], energy: 1, buys: 0, bursts: 0, choose: [0, 0], job: [0, 0], ready: [0, 0], rolls: 0, pump: 0 });
 export function cleanInput(i) {
   const pair = v => [num(v?.[0]), num(v?.[1])], rows = (v, n) => list(v).slice(-n).filter(m => Array.isArray(m) && m.every(Number.isFinite));
   return {
     aim: clamp(num(i?.aim, .1), BOW.lowest, BOW.highest), use: clamp(num(i?.use) | 0, 0, 3), shots: num(i?.shots), hits: rows(i?.hits, 24),
     taps: [0, 1, 2].map(k => num(i?.taps?.[k])), brew: [0, 1, 2].map(k => num(i?.brew?.[k])), moves: rows(i?.moves, 10), light: num(i?.light), solved: num(i?.solved),
-    make: clamp(num(i?.make, 1) | 0, 1, 3), charm: pair(i?.charm), charged: num(i?.charged), buys: num(i?.buys), bursts: num(i?.bursts), casts: [0, 1, 2].map(k => num(i?.casts?.[k])), uses: [0, 1, 2].map(k => num(i?.uses?.[k])), energy: clamp(num(i?.energy, 1), 0, 1), choose: pair(i?.choose), job: pair(i?.job), ready: pair(i?.ready), rolls: num(i?.rolls), pump: i?.pump ? 1 : 0,
+    make: clamp(num(i?.make, 1) | 0, 1, 3), fills: num(i?.fills), buys: num(i?.buys), bursts: num(i?.bursts), casts: [0, 1, 2].map(k => num(i?.casts?.[k])), uses: [0, 1, 2].map(k => num(i?.uses?.[k])), energy: clamp(num(i?.energy, 1), 0, 1), choose: pair(i?.choose), job: pair(i?.job), ready: pair(i?.ready), rolls: num(i?.rolls), pump: i?.pump ? 1 : 0,
   };
 }
 /* The damage of one bolt, worked out the same way on every screen. */
@@ -40,12 +40,12 @@ export class World {
     this.paused = false;     this.night = 1; this.practice = this.solo = false; this.arts = { front: [], back: [], inside: [] }; this.hp = [1, 1, 1].map(() => WAGON.health); this.stash = [3, 2, 0]; this.over = null; this.storyT = 0;
     this.ammo = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.credit = { front: [0, 0, 0, 0], back: [0, 0, 0, 0] }; this.make = 1; this.able = [0, 0, 0]; this.energy = { front: 1, back: 1 }; this.crew = { front: SHOOTER.health, back: SHOOTER.health }; this.down = { front: 0, back: 0 };
     this.log = blankLog(); this.plates = [0, 0, 0]; this.fizzles = 0; this.kept = {}; this.tonight = {}; this.coming = {}; this.lastSold = []; this.hurtBefore = [0, 0, 0];
-    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.tally = {}; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.runes = [0, 0, 0]; this.charges = [0, 0, 0]; this.dusk();
+    this.hurt = [0, 0, 0]; this.causes = {}; this.kills = this.cleared = 0; this.tally = {}; this.dwarves = []; for (const d of DWARVES.start) this.join(d.trade, d.stars, d.at); this.offers = null; this.charge = 0; this.newRecipe(); this.dusk();
   }
   /* everything that starts again each night */
   dusk() {
     this.crate = null; this.crates = CRATE.at.map(t => t + rand(-CRATE.jitter, CRATE.jitter)); this.pumps = { front: 0, back: 0 };
-    this.hurtBefore = [...this.hurt];
+    this.hurtBefore = [...this.hurt]; this.sky = []; this.runeAt = { front: rand(4, 6), back: rand(6, 9) }; this.callAt = 6;
     this.t = 0; this.foes = []; this.loot = []; this.rocks = []; this.fires = [0, 0, 0]; this.spawnAt = NIGHTS.rest; this.rockAt = ROCKS.firstAfter; this.tapRoom = REPAIR.tapsPerSecond; this.packs = 0; this.pack = null; this.boss = false; this.braced = [0, 0, 0]; this.wispAt = 4; this.archerAt = 9; this.scent = null; this.scentAt = SCENT.firstAt;
     this.haste = this.frost = this.ward = this.swift = 0; this.fork = null; this.road = this.roadT = 0; this.lootAt = 1; this.fireAt = 14; for (const s of BOWS) { this.crew[s] = Math.max(this.crew[s], SHOOTER.health * .7); this.down[s] = 0; }
   }
@@ -90,14 +90,12 @@ export class World {
       i.uses.forEach((n, at) => { if (n > was.uses[at]) this.use(at); });
       if (this.fork && i.light === this.fork.id && !this.fork.lit && this.stash[2] > 0) { this.stash[2]--; this.fork.lit = true; }
       if (this.fork?.lit && i.solved === this.fork.id && !this.fork.solved) { this.fork.solved = true; this.event({ k: 'solved' }); }
-      // spells: pay for one, solve its own puzzle, then hold that one charge until it is wanted
-      const w = clamp(i.charm[1] | 0, 0, 2); if (this.open('spells') && i.charm[0] > was.charm[0] && !this.runes[w] && !this.charges[w] && this.holding < SPELLS.holds && this.stash[2] > 0) { this.stash[2]--; this.runes[w] = i.charm[0]; }
+      // spells: a moonstone or two fills in the next rune without the shooters
+      for (let k = more(i.fills, was.fills, 3); k > 0; k--) if (this.open('spells') && this.charge < SPELLS.holds && this.stash[2] >= RUNES.fill) { this.stash[2] -= RUNES.fill; this.rune(null, this.recipe[this.gotRunes]); }
       helpNote(this, Math.min(this.stash[1] / BREW.burst | 0, more(i.bursts, was.bursts, 5)), Math.min(this.stash[2], more(i.buys, was.buys, 5))); this.stash[2] = Math.max(0, this.stash[2] - more(i.buys, was.buys, 5)); this.stash[1] = Math.max(0, this.stash[1] - BREW.burst * more(i.bursts, was.bursts, 5));
-      const c = i.charged ? this.runes.indexOf(i.charged) : -1; if (c >= 0) { this.runes[c] = 0; this.charges[c] = 1; this.event({ k: 'charged', which: c }); }
-      i.casts.forEach((n, k) => { if (n > was.casts[k] && this.charges[k]) { this.charges[k] = 0; this.cast(k); } });
+      i.casts.forEach((n, k) => { if (n > was.casts[k] && this.charge > 0) { this.charge--; this.cast(k); } });
     }
   }
-  get holding() { return this.runes.filter(Boolean).length + this.charges.filter(Boolean).length; }
   canMake(k) { return k === 1 || this.open(k === 2 ? 'ammo' : 'fireBolts'); }
   hit(seat, id, type, power = 1) {
     if (this.phase !== 'ride') return; const e = this.foes.find(e => e.id === id && e.hp > 0);
@@ -106,6 +104,7 @@ export class World {
       if (e.st === 'draw') { e.st = 'stand'; e.b = ARCHERS.spoiled * (t === 2 ? 2 : 1); this.event({ k: 'spoiled', x: r1(e.x), y: 50 }); } if (!ENEMIES[e.k].fly && e.st === 'run') e.x += Math.sign(e.x) * 6; this.strike(e, boltDamage(e.k, t, this.has(seat, 'head'), p, this.haste > 0, this.tonight.stone > 0), seat); return; }
     const k = this.rocks.find(r => r.id === id); if (k) { this.rocks = this.rocks.filter(r => r !== k); this.cleared++; this.event({ k: 'cleared', x: r1(k.x), who: seat }); return; }
     if (this.crate?.id === id) { this.pull(seat); return; }
+    const u = this.sky.find(u => u.id === id); if (u) { this.sky = this.sky.filter(o => o !== u); this.rune(seat, u.k, u.x, u.y); return; }
     const l = this.loot.find(l => l.id === id);
     if (l) { this.loot = this.loot.filter(o => o !== l); this.stash[l.k]++; if (type > 0 && type < 4 && this.credit[seat][type] >= 7) { this.credit[seat][type] -= 7; this.ammo[seat][type]++; } const tar = this.has(seat, 'tar'), end = seat === 'front' ? 2 : 0; if (tar) this.hp[end] = Math.min(this.most, this.hp[end] + 4 * tar); this.event({ k: 'grab', x: r1(l.x), y: l.y, l: l.k, who: seat }); }
   }
@@ -180,7 +179,7 @@ export class World {
     this.t += dt; this.tapRoom = Math.min(REPAIR.tapsPerSecond, this.tapRoom + REPAIR.tapsPerSecond * dt); this.crewWork(dt); this.roads(dt);
     for (const l of this.loot) { l.t -= dt; l.x += Math.sign(l.x) * 12 * dt; } this.loot = this.loot.filter(l => l.t > 0);
     this.fires.forEach((f, p) => { if (f > 0) { this.fires[p] = Math.min(FIRE.most, f + FIRE.grows * dt); this.damage(p, f * FIRE.hurts * (this.has('inside', 'sand') ? .5 : 1) * dt, 'fire'); } }); if (this.phase !== 'ride') return;
-    this.pump(dt); if (!this.practice) { tick(this); this.supplies(dt); } this.smell(dt); if (this.practice) { this.practiceStep(dt); return; }
+    this.pump(dt); this.runeStones(dt); if (!this.practice) { tick(this); this.supplies(dt); } this.smell(dt); if (this.practice) { this.practiceStep(dt); return; }
     if (this.t > this.rockAt) { this.rockAt = this.t + rand(ROCKS.minGap, ROCKS.maxGap); this.rock(); } this.roll(dt); if (this.phase !== 'ride') return;
     const lastNight = this.night === UNLOCK.boss, late = !lastNight && this.t > NIGHTS.seconds - 8;
     if (this.t > this.spawnAt && !late) { const push = this.t > NIGHTS.seconds * .66 && !lastNight ? NIGHTS.lastPush : 1; this.spawnAt = this.t + this.plan.every * push * (this.road === 1 ? FORK.safe : this.road === 2 ? FORK.rough : 1) * rand(.7, 1.3); const k = this.choose(); this.spawn(k); if (k === 'b') this.spawn(k); }
@@ -206,6 +205,21 @@ export class World {
     if (this.above(c.of) <= 0) { this.scent = null; this.scentAt = this.t + SCENT.lostAgain; this.event({ k: 'lostscent', of: c.of }); return; }
     if ((c.left -= dt) > 0) return; const n = this.scentSize(); if (!this.practice) for (let k = 0; k < n; k++) this.spawn(this.packKind(k), c.side, k * NIGHTS.packGap);
     this.scent = null; this.scentAt = this.t + SCENT.again; this.event({ k: 'found', of: c.of, n, side: c.side });
+  }
+  /* the runes: to be called in the right order, and new every time */
+  newRecipe() { const n = RUNES.names.length; do this.recipe = Array.from({ length: RUNES.length }, () => Math.random() * n | 0); while (this.recipe.every(k => k === this.recipe[0])); this.gotRunes = 0; }
+  runeStones(dt) {
+    for (const u of this.sky) u.x -= Math.sign(u.x) * RUNES.speed * dt; this.sky = this.sky.filter(u => Math.abs(u.x) > RUNES.to);
+    if (!this.open('spells') || this.charge >= SPELLS.holds) { this.sky = []; return; }
+    for (const s of BOWS) if (this.t > this.runeAt[s]) {
+      this.runeAt[s] = this.t + rand(...RUNES.every); const next = this.recipe[this.gotRunes], others = RUNES.names.map((_, k) => k).filter(k => k !== next);
+      this.sky.push({ id: this.nextId++, k: Math.random() < RUNES.wanted ? next : pick(others), x: (s === 'front' ? 1 : -1) * RUNES.from, y: rand(RUNES.low, RUNES.high) });
+    }
+  }
+  /* a rune was hooked, or she filled it in herself (seat is null) */
+  rune(seat, k, x = 0, y = 150) {
+    if (this.charge >= SPELLS.holds) return; const ok = k === this.recipe[this.gotRunes]; this.gotRunes = ok ? this.gotRunes + 1 : 0; this.event({ k: 'rune', who: seat || '', of: k, x: r1(x), y: r1(y), ok, got: this.gotRunes });
+    if (this.gotRunes >= RUNES.length) { this.charge++; this.newRecipe(); this.event({ k: 'charged' }); }
   }
   /* the supply crate: it comes from ahead, passes the whole wagon and is gone */
   supplies(dt) {
@@ -283,6 +297,7 @@ export class World {
     if (this.fork && this.t >= at.choiceAt) { this.road = this.fork.solved ? 1 : 2; this.roadT = this.practice ? 15 : FORK.lasts; this.fork = null; this.event({ k: 'road', safe: this.road === 1 ? 1 : 0 }); }
   }
   practiceStep(dt) {
+    if (this.solo && this.t > this.callAt) { this.callAt = this.t + RUNES.practice; if (this.charge < SPELLS.holds) this.rune(pick(BOWS), this.recipe[this.gotRunes]); }
     if (this.t > this.lootAt) { this.lootAt = this.t + PRACTICE.lootEvery; const q = Math.random(), k = this.stash[2] < 1 && Math.random() < .3 ? 2 : q < .48 ? 0 : q < .9 ? 1 : 2; if (this.stash[k] < 20) { this.stash[k]++; this.event({ k: 'grab', x: Math.random() < .5 ? -190 : 190, y: 34, l: k }); } }
     if (this.t > this.rockAt) { this.rockAt = this.t + PRACTICE.rockEvery * rand(.7, 1.3); this.rock(); if (this.solo) this.wound(pick(BOWS), 10); } this.roll(dt);
     if (this.t > this.fireAt) { this.fireAt = this.t + PRACTICE.fireEvery; this.ignite(Math.random() * 3 | 0); }
@@ -306,7 +321,7 @@ export class World {
     this.shop.items = Object.keys(LASTS).map(l => { const all = Object.keys(SHOP).filter(k => SHOP[k].lasts === l && this.fits(k)), fresh = all.filter(k => !this.lastSold.includes(k)); return pick(fresh.length ? fresh : all); }); this.lastSold = [...this.shop.items];
   }
   /* would it do anything? */
-  fits(k) { return k === 'plate' ? this.shop.part >= 0 : k === 'master' ? this.shop.dwarf > 0 : k === 'storm' ? !this.charges[1] && (this.runes[1] || this.holding < SPELLS.holds) : !(this.kept[k] >= SHOP[k].most); }
+  fits(k) { return k === 'plate' ? this.shop.part >= 0 : k === 'master' ? this.shop.dwarf > 0 : k === 'storm' ? this.charge < SPELLS.holds : !(this.kept[k] >= SHOP[k].most); }
   sells(j) { const k = this.shop.items[j]; return j === SAVE || (!!SHOP[k] && this.spare() >= SHOP[k].cost && !!this.fits(k)); }
   /* silver just went, so a vote for something that costs too much now is taken back */
   recount() { for (const s of ALL) if (this.jobs[s] != null && !this.sells(this.jobs[s])) { delete this.jobs[s]; this.ready[s] = false; } }
@@ -315,7 +330,7 @@ export class World {
     const J = SHOP[k]; if (J.lasts === 'night') { this.coming[k] = 1; return; } if (J.lasts === 'run') this.kept[k] = (this.kept[k] || 0) + 1;
     if (k === 'repair') { this.hp = this.hp.map(() => this.most); this.fizzles = J.fizzles; }
     else if (k === 'crate') { const n = this.practice ? 9 : this.night + 1; for (const s of BOWS) for (const b of [1, ...(n >= UNLOCK.ammo ? [2] : []), ...(n >= UNLOCK.fireBolts ? [3] : [])]) this.ammo[s][b] = Math.min(FORGE.most, this.ammo[s][b] + J.bolts); }
-    else if (k === 'trader') { this.stash[1] += J.herbs; this.stash[2] += J.moons; } else if (k === 'storm') { this.runes[1] = 0; this.charges[1] = 1; }
+    else if (k === 'trader') { this.stash[1] += J.herbs; this.stash[2] += J.moons; } else if (k === 'storm') this.charge = Math.min(SPELLS.holds, this.charge + 1);
     else if (k === 'plate') this.plates[this.shop.part]++; else if (k === 'walls') this.hp = this.hp.map(h => h + J.health);
     else if (k === 'master') { const d = this.dwarves.find(d => d.id === this.shop.dwarf); if (d) { d.stars[d.at] = 3; d.xp[d.at] = 0; } }
   }
@@ -342,7 +357,7 @@ export class World {
       e: this.foes.map(e => [e.id, e.k, r1(e.x), r1(e.y), e.hp > 0 ? Math.max(.1, r1(e.hp)) : 0, (e.st === 'bite' || e.st === 'dive' ? 1 : 0) + (e.chill > 0 ? 2 : 0) + (e.got != null ? 4 : 0) + (e.lit ? 8 : 0) + (e.st === 'draw' ? 16 : 0), ENEMIES[e.k].fly || (e.k === 's' && e.st !== 'run') ? 0 : Math.round(e.v * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? e.slow ?? .5 : 1)), e.sh || 0]),
       l: this.loot.map(l => [l.id, l.k, r1(l.x), l.y, r1(l.t)]), rk: this.rocks.map(r => [r.id, r1(r.x), r.v]), s: this.stash, am: [this.ammo.front, this.ammo.back], fi: this.fires.map(r1), pk: this.pack ? this.pack.side : 0, sc: this.scent ? [this.scent.of, r1(this.scent.left), this.scent.side, this.scentSize()] : null,
       dw: this.dwarves.map(d => [d.id, d.trade, d.at, d.slot, r1(Math.max(0, d.busy)), ...d.stars, ...d.xp.map((x, k) => d.stars[k] >= 3 ? 1 : Math.round(x / DWARVES.learn[d.stars[k]] * 100) / 100)]), ab: this.able.map(n => Math.round(n * 1000) / 1000), br: this.braced.map(r1), pl: this.plates, fz: this.fizzles, sup: this.crate ? [this.crate.id, r1(this.crate.x), this.crate.left] : null, pu: BOWS.map(s => this.pumpsAt(s)), kp: this.kept, tn: this.tonight, en: BOWS.map(s => Math.round(this.energy[s] * 100) / 100), cr: [this.crew.front, this.crew.back].map(Math.round), dn: [r1(this.down.front), r1(this.down.back)],
-      bo: [r1(this.haste), r1(this.frost), r1(this.ward), r1(this.swift)], fk: this.fork ? [this.fork.id, this.fork.lit ? 1 : 0, this.fork.solved ? 1 : 0, r1(T.choiceAt - this.t)] : null, rd: [this.road, r1(this.roadT)], ru: this.runes, ch: this.charges,
+      bo: [r1(this.haste), r1(this.frost), r1(this.ward), r1(this.swift)], fk: this.fork ? [this.fork.id, this.fork.lit ? 1 : 0, this.fork.solved ? 1 : 0, r1(T.choiceAt - this.t)] : null, rd: [this.road, r1(this.roadT)], rn: this.sky.map(u => [u.id, u.k, r1(u.x), r1(u.y)]), rc: [...this.recipe, this.gotRunes], ch: this.charge,
       rs: this.phase === 'rest' ? { t: Math.ceil(Math.max(0, Math.min(this.restT, this.goT ?? 99))), rd: ALL.map(s => this.ready[s] ? 1 : 0), of: ALL.map(s => this.offers[s]), got: ALL.map(s => this.chosen[s] ?? -1), job: ALL.map(s => this.jobs[s] ?? -1), sh: [this.shop.part, this.shop.dwarf, this.spare(), this.shop.items] } : null, over: this.over, ev: this.events.map(({ at, ...e }) => e), seats,
     };
   }

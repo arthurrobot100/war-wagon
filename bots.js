@@ -1,6 +1,6 @@
 // Bots: they fill empty places in the crew. A bot plays through the same inputs as a person, and sees only what a player's screen would show.
 import { SHOP, SAVE } from './shop.js';
-import { BOW, BREW, FORGE, HOOK, REPAIR, SCENT, SPELLS, ENEMIES, DWARVES, REST } from './rules.js';
+import { BOW, BREW, FORGE, HOOK, REPAIR, SCENT, SPELLS, ENEMIES, DWARVES, REST, RUNES } from './rules.js';
 import { View } from './view.js';
 import { emptyInput, nextCount, clamp, elected } from './world.js';
 
@@ -53,6 +53,7 @@ export class Bot {
     inp.pump = wet >= 0 && !near && !(this.mark && (this.mark.st === 'dive' || this.worth(this.mark) < 170)) ? 1 : 0; if (inp.pump) return;      // a quiet moment and a fire: man the pump
     if (this.hookReady <= 0 && !v.hook) {
       const c = v.crate; if (c && c.x * this.side > 75 && Math.abs(c.x) < 380 && near < 3 && Math.random() < dt * 2.4) { v.throwHook(c.x - 14 + noise() * 12, 18 + noise() * 8); this.hookReady = HOOK.reload + .5; this.ready = Math.max(this.ready, .3); return; }
+      const stone = near < 3 && v.sky.find(u => u.k === v.callRune && u.x * this.side > 130 && Math.abs(u.x) < 365); if (stone && Math.random() < dt * 1.1) { v.throwHook(stone.x, stone.y, stone.id); this.hookReady = HOOK.reload + .6; this.ready = Math.max(this.ready, .3); return; }
       const rock = v.rocks.find(r => Math.sign(r.x) === this.side && Math.abs(r.x) < 370 && Math.abs(r.x) > 150), loot = near < 4 && v.loot.find(l => Math.sign(l.x) === this.side && Math.abs(l.x) < 370);
       if (rock && Math.random() < dt * 3.2) { const x = rock.x - Math.sign(rock.x) * rock.v * .22; v.throwHook(x + noise() * 14, 16 + noise() * 10); this.hookReady = HOOK.reload + .45; this.ready = Math.max(this.ready, .3); }
       else if (loot && Math.random() < dt * 2.6) { v.throwHook(loot.x + noise() * 16, loot.y + noise() * 12); this.hookReady = HOOK.reload + .45; this.ready = Math.max(this.ready, .3); }
@@ -74,19 +75,19 @@ export class Bot {
     const v = this.view, inp = this.input, low = Math.min(...v.hp), hot = Math.max(...v.fires), busy = hot > 0 || low < v.most * .8, foes = [...v.foes.values()].filter(e => e.hp > 0).length;
     if (busy && (this.tapT += dt * this.skill.taps) >= 1) { this.tapT--; const worst = v.hp.indexOf(low), fire = v.fires.indexOf(hot); let part = low < 30 && !(v.fires[worst] > 0) ? worst : hot > 0 ? fire : worst; if (Math.random() < .08) part = Math.random() * 3 | 0; if (v.fires[part] > 0 || v.hp[part] < v.most) inp.taps[part]++; }
     let hands = dt * (busy ? .4 : 1);
-    // runes: the fork first, then spells
-    const f = v.fork, half = [1, 0, 2].find(k => v.runes[k]), job = f && !f.solved && (f.lit || v.stash[2] > 0) ? 'f' + f.id : half != null ? 'c' + v.runes[half] : '';
+    // the fork puzzle, then moonstones to help the spells along
+    const f = v.fork, job = f && !f.solved && (f.lit || v.stash[2] > 0) ? 'f' + f.id : '';
     if (f && !f.lit && !f.solved && v.stash[2] > 0) inp.light = f.id;
     if (job !== this.solving) { this.solving = job; this.work = 0; }
-    const runes = job && (job[0] === 'f' || v.stash[1] < BREW.herbs || this.gems >= this.full); if (runes) { this.work += hands; hands = 0; if (this.work > this.skill.rune * (.85 + (parseInt(job.slice(1)) % 10) * .03)) { if (job[0] === 'f') { if (f.lit) inp.solved = f.id; } else inp.charged = +job.slice(1); } }
-    if (!job && v.open('spells') && v.stash[2] > (v.open('forks') && !v.boss ? 1 : 0)) { const k = v.holding < SPELLS.holds ? [1, 0, 2].find(k => !v.charges[k] && !v.runes[k]) : null; if (k != null && (this.castT -= dt) <= 0) { inp.charm = [nextCount(), k]; this.castT = 1.5; } }
+    if (job) { this.work += hands; hands = 0; if (f.lit && this.work > this.skill.rune * (.85 + (f.id % 10) * .03)) inp.solved = f.id; }
+    if (v.callRune >= 0 && v.stash[2] >= RUNES.fill + (v.open('forks') && !v.boss ? 1 : 0) && (this.castT -= dt) <= 0) { inp.fills++; this.castT = 2; }
     // potions
     this.gems = Math.min(this.full, this.gems + hands * this.skill.gems); this.burstT = (this.burstT || 0) - hands;
     if (this.burstT <= 0 && this.gems < this.full * .6 && v.stash[1] >= v.limit(1) - 3) { inp.bursts++; this.gems = Math.min(this.full, this.gems + 11); this.burstT = 2.5; }
     if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= v.limit(1) - 1, bubbled = [...v.foes.values()].filter(e => e.sh && e.hp > 0).length, k = low < 55 || bubbled > 2 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
     // spells are cast when they will help
     if ((this.wanderT -= dt) <= 0) {
-      this.wanderT = .8; const boss = v.boss; if (v.charges[1] && (foes > 8 || boss)) inp.casts[1]++; else if (v.charges[0] && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charges[2] && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
+      this.wanderT = .8; const boss = v.boss; if (v.charge && (foes > 8 || boss)) inp.casts[1]++; else if (v.charge && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charge && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
       if (v.scent?.of === 2 && v.stash[2] <= v.limit(2) + 6) inp.buys++;
       const least = k => Math.min(v.ammo[0][k], v.ammo[1][k]); const lack = [...v.needs(0), ...v.needs(1)].find(k => v.canMake(k) && v.stash[0] >= FORGE.costs[k]); inp.make = lack ? lack : least(1) < 10 ? 1 : v.canMake(3) && v.stash[0] >= FORGE.costs[3] && least(3) < 20 ? 3 : least(1) < 24 ? 1 : v.canMake(2) && least(2) < 8 ? 2 : least(1) < 30 ? 1 : v.canMake(3) ? 3 : 1;
     }

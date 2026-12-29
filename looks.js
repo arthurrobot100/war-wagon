@@ -153,6 +153,17 @@ export function gem(g, k, x, y, s = 1) {
   else { poly(g, INK, x, y - 13 * s, x + 11 * s, y - 2 * s, x, y + 13 * s, x - 11 * s, y - 2 * s); poly(g, '#b7a4ff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y + 10 * s, x - 8 * s, y - 2 * s); poly(g, '#e6deff', x, y - 10 * s, x + 8 * s, y - 2 * s, x, y); }
 }
 /* A rock on the road, turning as it comes. */
+/* a rune stone. Each has its own shape as well as its own color, so it can be called either way */
+export const RUNE_COLOURS = ['#ff7466', '#79c0ff', '#ffd45e', '#7fe08d'];
+export function rune(g, k, x, y, s = 1, glow = 1) {
+  const c = RUNE_COLOURS[k]; g.save(); g.translate(x, y); g.scale(s, s); if (glow) { dot(g, c + '2e', 0, 0, 27); dot(g, c + '33', 0, 0, 22); }
+  poly(g, INK, -9, -19, 9, -19, 19, -8, 17, 11, 7, 19, -9, 19, -19, 8, -17, -9); poly(g, '#4a4460', -8, -16, 8, -16, 16, -7, 14, 9, 6, 16, -8, 16, -16, 7, -14, -8);
+  if (k === 0) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(g, c, 2.6, Math.cos(a) * 7.5, Math.sin(a) * 7.5, Math.cos(a) * 11.5, Math.sin(a) * 11.5); } dot(g, c, 0, 0, 5.6); }
+  else if (k === 1) { dot(g, c, -1, 0, 9.5); dot(g, '#4a4460', 4, -2.5, 8); }
+  else if (k === 2) { const p = []; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? 4.6 : 11; p.push(Math.cos(a) * q, Math.sin(a) * q); } poly(g, c, ...p); }
+  else { g.rotate(.6); g.fillStyle = c; g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(11, -2, 0, 9); g.quadraticCurveTo(-11, -2, 0, -12); g.fill(); line(g, '#2c6b3a', 2, 0, -6, 0, 12); }
+  g.restore();
+}
 /* the supply crate, on its own little wheels, with a mark for every pull it still needs */
 export function supplies(g, c, t) {
   g.save(); g.translate(c.x + Math.sin(t * 60) * c.shake * 3, 0); g.rotate(Math.sin(t * 47) * c.shake * .07);

@@ -6,7 +6,7 @@ export const SHOP = {
   repair:  { lasts: 'now', cost: 2, name: 'Full repair', fizzles: 3, about: 'Every part back to full, and the next 3 fires fizzle out', done: 'Good as new, and fireproof!' },
   crate:   { lasts: 'now', cost: 3, name: 'Crate of bolts', bolts: 8, about: '8 of every kind of bolt you can make, for each shooter', done: 'Fresh bolts for both shooters!' },
   trader:  { lasts: 'now', cost: 2, name: 'Herb trader', herbs: 4, moons: 2, about: '4 herbs and 2 moonstones', done: 'Fresh herbs and moonstones!' },
-  storm:   { lasts: 'now', cost: 4, name: 'Bottled storm', about: 'A Storm spell, charged and ready to cast', done: 'A Storm is ready to cast!' },
+  storm:   { lasts: 'now', cost: 4, name: 'Charged rune', about: 'One spell, charged and ready to cast', done: 'A spell is ready to cast!' },
   supper:  { lasts: 'night', cost: 3, name: 'Hearty supper', takes: .5, about: 'Shooters take half as much harm', done: 'The shooters are well fed!' },
   nets:    { lasts: 'night', cost: 2, name: 'Bat nets', takes: .5, about: 'Bats bite half as hard, and cannot steal or start fires', done: 'The bat nets are up!' },
   stone:   { lasts: 'night', cost: 6, name: 'Grinding stone', damage: 1.25, about: 'Every bolt does 25% more damage', done: 'Every bolt is razor sharp!' },

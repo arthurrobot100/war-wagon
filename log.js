@@ -15,9 +15,9 @@ const wagon = w => Object.fromEntries(w.hp.map((h, i) => [part(i), r(h)])), stas
 function begin(w) {
   w.log.next = 0; w.log.nights.push({
     night: w.night, name: NIGHTS.list[w.night - 1]?.name, start: { wagon: wagon(w), stash: stash(w), dwarves: w.dwarves.map(d => `${JOBS[d.at]}, stars ${d.stars.join('/')}`) },
-    kills: { front: {}, back: {}, other: {} }, shots: shooters(() => zero(BOLTS)), hits: shooters(() => zero(BOLTS)), blockedByBubbles: { front: 0, back: 0 }, loot: shooters(() => zero(LOOT)), falls: { front: 0, back: 0 }, crates: { came: 0, opened: 0, pulls: { front: 0, back: 0 } }, firesPumpedOut: { front: 0, back: 0 },
+    kills: { front: {}, back: {}, other: {} }, shots: shooters(() => zero(BOLTS)), hits: shooters(() => zero(BOLTS)), blockedByBubbles: { front: 0, back: 0 }, loot: shooters(() => zero(LOOT)), falls: { front: 0, back: 0 }, crates: { came: 0, opened: 0, pulls: { front: 0, back: 0 } }, firesPumpedOut: { front: 0, back: 0 }, runes: { right: { front: 0, back: 0 }, wrong: { front: 0, back: 0 } },
     damage: { back: {}, middle: {}, front: {} }, lowest: { back: 999, middle: 999, front: 999, frontShooter: 100, backShooter: 100 }, firesStarted: { back: 0, middle: 0, front: 0 },
-    inside: { repairTaps: 0, fireTaps: 0, forged: zero(BOLTS.slice(1)), potions: zero(POTIONS), abilities: zero(JOBS), spells: zero(SPELLS.names), puzzlesSolved: 0, burstGems: 0, moonstonesForHelp: 0 }, events: [], timeline: [],
+    inside: { repairTaps: 0, fireTaps: 0, forged: zero(BOLTS.slice(1)), potions: zero(POTIONS), abilities: zero(JOBS), spells: zero(SPELLS.names), puzzlesSolved: 0, spellsCharged: 0, runesFilledIn: 0, burstGems: 0, moonstonesForHelp: 0 }, events: [], timeline: [],
   });
 }
 /* something happened: called for every event in the game, so it only keeps what is worth reading later */
@@ -30,7 +30,7 @@ export function note(w, e) {
   else if (e.k === 'fix') I.repairTaps++; else if (e.k === 'douse' || e.k === 'out') { I.fireTaps++; if (e.k === 'out') say(`fire out at the ${part(e.part)}`); }
   else if (e.k === 'fire') { n.firesStarted[part(e.part)]++; say(`fire starts at the ${part(e.part)}`); } else if (e.k === 'fizzle') say(`a fire at the ${part(e.part)} fizzles out`);
   else if (e.k === 'made') { add(I.forged, BOLTS[e.what]); say(`forge sends up ${BOLTS[e.what]} bolts`); } else if (e.k === 'used') I.abilities[JOBS[e.at]]++; else if (e.k === 'healed') say('healer patches up both shooters'); else if (e.k === 'braced') say(`repairs brace the ${part(e.part)}`);
-  else if (e.k === 'pour') { I.potions[POTIONS[e.what]]++; say(`${POTIONS[e.what]} potion`); } else if (e.k === 'cast') { I.spells[SPELLS.names[e.which]]++; say(`${SPELLS.names[e.which]} cast`); } else if (e.k === 'charged' || e.k === 'solved') { I.puzzlesSolved++; say(e.k === 'solved' ? 'fork puzzle solved' : `${SPELLS.names[e.which]} charged`); }
+  else if (e.k === 'pour') { I.potions[POTIONS[e.what]]++; say(`${POTIONS[e.what]} potion`); } else if (e.k === 'cast') { I.spells[SPELLS.names[e.which]]++; say(`${SPELLS.names[e.which]} cast`); } else if (e.k === 'solved') { I.puzzlesSolved++; say('fork puzzle solved'); } else if (e.k === 'charged') { I.spellsCharged++; say('a spell is charged'); } else if (e.k === 'rune') { if (!who) I.runesFilledIn++; else { n.runes[e.ok ? 'right' : 'wrong'][who]++; if (!e.ok) say(`${who} shooter hooks the wrong rune`); } }
   else if (e.k === 'fell') { n.falls[e.who]++; say(`${e.who} shooter knocked down`); } else if (e.k === 'up') say(`${e.who} shooter back up`);
   else if (e.k === 'fork') say('a fork is coming'); else if (e.k === 'road') { n.road = e.safe ? 'safe' : 'rough'; say(`took the ${n.road} road`); } else if (e.k === 'pack') say(`pack coming: ${e.side === 2 ? 'both ends' : e.side > 0 ? 'front' : 'back'}`); else if (e.k === 'boss') say('the vampire lord arrives');
   else if (e.k === 'scent') say(`wolves smell the ${LOOT[e.of]}`); else if (e.k === 'lostscent') say('they lose the scent'); else if (e.k === 'found') say(`${e.n} wolves followed the ${LOOT[e.of]} to the ${e.side > 0 ? 'front' : 'back'}`); else if (e.k === 'steal') say(`a bat steals ${LOOT[e.l]}`);

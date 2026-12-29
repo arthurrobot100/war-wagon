@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 27;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 28;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -51,7 +51,7 @@ export const SCENT = { night: 2, limit: [16, 12, 6], warn: 25, least: 2, most: 3
 
 /* Shown at camp before each night: what is new, for the shooters and for the keeper. */
 export const NEWS = {
-  2: ['Bone archers hang back behind the wolves and shoot at you. Their eyes glow as they draw: any hit spoils the shot. You can shoot the arrow down, too.', `The shooters will get hurt, so keep a dwarf healing. The runes are awake: spend 1 moonstone and solve one to charge a spell. You can only hold two. More than ${SCENT.limit[0]} silver, ${SCENT.limit[1]} herbs or ${SCENT.limit[2]} moonstones draws a pack.`],
+  2: ['Bone archers hang back behind the wolves and shoot at you. Their eyes glow as they draw: any hit spoils the shot. You can shoot the arrow down, too. Rune stones drift by now: right-click only the one the inside calls, because a wrong one starts the recipe over.', `The shooters will get hurt, so keep a dwarf healing. The runes are awake: open Runes and call out the next rune in the recipe. The shooters hook it for you, and four in a row charge a spell. More than ${SCENT.limit[0]} silver, ${SCENT.limit[1]} herbs or ${SCENT.limit[2]} moonstones draws a pack.`],
   3: ['The road forks partway through the night. The rough road has more enemies and more loot. Some enemies now come in a bubble, and only the matching bolt breaks it: Sharp or Frost. If you are out, call for more.', 'When a fork is coming, open Runes, spend 1 moonstone and solve the puzzle in time to take the safe road. The forge can make Frost bolts now, and some enemies can only be hurt by one kind, so watch what each shooter is low on.'],
   4: ['Wisps come in swarms. Shoot them, or shoot their fireballs down. Bats can steal loot now: shoot the thief to get it back. Fire bolts blow up a whole crowd, and Fire bubbles need them.', 'Expect a lot of fires. A Frost potion puts them all out at once. The forge can make Fire bolts now, but they cost double.'],
   5: ['Armored wolves barely feel basic bolts, and packs bring them along. Sharp bolts hit hardest, Frost bolts nearly stop them, and Fire bolts burst. Keys 1 to 4 switch.', 'Armored wolves barely feel basic bolts, so ask the roof which kind they need, and keep the forge busy.'],
@@ -134,8 +134,18 @@ export const FORK = { warnAt: 20, choiceAt: 66, lasts: 30, safe: 1.45, rough: .7
 export const SPELLS = {
   names: ['Ward', 'Storm', 'Swift hands'],
   about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarf abilities charge three times as fast for 15 seconds'],
-  holds: 2,               // charged or half done, at once
+  holds: 2,               // charges at once. She picks the spell when she casts
   ward: 8, storm: 9, swift: 15, swiftTimes: 3,
+};
+
+/* Charging a spell takes all three players. The recipe, new and random every time, shows only inside. The rune stones drift by
+   only outside. She calls the next one, and a shooter hooks it. Bolts pass through them, and a wrong rune starts the recipe over. */
+export const RUNES = {
+  names: ['red sun', 'blue moon', 'gold star', 'green leaf'], length: 4,
+  every: [8, 11], from: 385, to: 112, speed: 34, low: 100, high: 185,      // seconds between stones at each end, and the way they drift
+  wanted: .35,            // how often a stone is the very one she needs
+  fill: 2,                // moonstones to fill in the next one from inside
+  practice: 5,            // in practice, a pretend shooter brings one this often
 };
 
 export const REST = {

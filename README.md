@@ -22,7 +22,7 @@ After a win, the host can pick a harder road at camp. Each adds a new rule and k
 - **Dwarves:** each station charges an ability, and more dwarves charge it faster. Tap a full one to use it: the forge sends up bolts for silver, the healer heals and rests the shooters, and repairs fix and brace the weakest part. Dwarves learn by doing.
 - **Potions:** match three gems to fill the bottle, then spend herbs to mend the wagon, speed up the crossbows or slow the wolves.
 - **Bubbles:** some enemies come in a bubble, and only the matching bolt breaks it. The numbers beside each shooter's health show how many Sharp, Frost and Fire bolts he has left.
-- **Runes:** when a fork is coming, spend a moonstone and solve the number puzzle to take the safe road. From night 2, the same puzzles charge spells. You can hold two of the three spells at once.
+- **Runes:** from night 2, a random recipe of four runes shows inside, and rune stones drift past outside. Call out the next rune, and a shooter hooks it with a right-click. A wrong one starts the recipe over. All four charge a spell, and you pick which when you cast it. When a fork is coming, spend a moonstone and solve the number puzzle to take the safe road.
 
 **Play on your own, with bots** fills the other two places with bots.
 

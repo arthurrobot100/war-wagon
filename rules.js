@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 30;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 31;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -55,8 +55,8 @@ export const NEWS = {
   3: ['The road forks partway through the night. The rough road has more enemies and more loot. Some enemies now come in a bubble, and only the matching bolt breaks it: Sharp or Frost. If you are out, call for more.', 'When a fork is coming, open Runes, spend 1 moonstone and solve the puzzle in time to take the safe road. The forge can make Frost bolts now, and some enemies can only be hurt by one kind, so watch what each shooter is low on.'],
   4: ['Wisps come in swarms. Shoot them, or shoot their fireballs down. Bats can steal loot now: shoot the thief to get it back. Fire bolts blow up a whole crowd, and Fire bubbles need them.', 'Expect a lot of fires. A Frost potion puts them all out at once. The forge can make Fire bolts now, but they cost double.'],
   5: ['Armored wolves barely feel basic bolts, and packs bring them along. Sharp bolts hit hardest, Frost bolts nearly stop them, and Fire bolts burst. Keys 1 to 4 switch.', 'Armored wolves barely feel basic bolts, so ask the roof which kind they need, and keep the forge busy.'],
-  6: ['Packs hit both ends at once now. Neither of you can lean on the other, so save your best bolts for them.', 'Packs hit both ends at once now. Have a Storm charged, and hold your repair until the worst moment.'],
-  7: ['The vampire lord is waiting. Save your best bolts for him, and watch for the bats he calls.', 'The last night. Save spells and potions for the vampire lord: Storm hits him three times as hard.'],
+  6: ['Packs hit both ends at once now. Neither of you can lean on the other, so save your best bolts for them.', 'Packs hit both ends at once now. Have a Storm charged for the packs, and hold your repair until the worst moment.'],
+  7: ['The vampire lord is waiting. Save your best bolts for him, and watch for the bats he calls.', 'The last night. Save spells and potions for the vampire lord: Storm hits him three times as hard, and Ward stops his claws.'],
 };
 export const UNLOCK = { spells: 2, forks: 3, ammo: 3, fireBolts: 4, steal: 4, fire: 4, armor: 5, bothEnds: 6, boss: 7 };   // the night each thing begins
 
@@ -133,9 +133,10 @@ export const BREW = {
 export const FORK = { warnAt: 20, choiceAt: 66, lasts: 30, safe: 1.45, rough: .7, roughLoot: 1 };
 export const SPELLS = {
   names: ['Ward', 'Storm', 'Swift hands'],
-  about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarf abilities charge three times as fast for 15 seconds'],
+  about: ['For the air: a dome that kills bats and stops fireballs and arrows for 20 seconds', 'For the ground: lightning strikes every wolf and archer, bubbles and all', 'Dwarf abilities charge three times as fast for 15 seconds'],
   holds: 2,               // charges at once. She picks the spell when she casts
-  ward: 8, storm: 9, swift: 15, swiftTimes: 3,
+  ward: 20, storm: 9,    // the ward stops only what flies, and the storm hits only what runs, except that the vampire lord feels both
+  swift: 15, swiftTimes: 3,
   again: .25,             // Ward and Swift hands cannot be cast again until only this much of them is left, so a stray tap wastes nothing
 };
 

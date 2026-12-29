@@ -133,7 +133,7 @@ export class World {
     if (what === 0) { this.hp = this.hp.map(h => Math.min(this.most, h + BREW.mend)); for (const e of this.foes) if (e.sh && e.hp > 0) { this.event({ k: 'pop', x: r1(e.x), y: r1(e.y), of: e.sh, who: '' }); e.sh = 0; } } else if (what === 1) this.haste = BREW.haste.lasts * long; else { this.frost = BREW.frost.lasts * long; this.fires = [0, 0, 0]; }
     for (const s of BOWS) this.ammo[s][1] = Math.min(FORGE.most, this.ammo[s][1] + 4 * this.has('inside', 'parcel')); this.event({ k: 'pour', what });
   }
-  cast(which) { if (which === 0) this.ward = SPELLS.ward; else if (which === 2) this.swift = SPELLS.swift; else for (const e of [...this.foes]) if (e.hp > 0) { e.sh = 0; this.strike(e, SPELLS.storm * (e.k === 'v' ? 3 : 1)); } this.event({ k: 'cast', which }); }
+  cast(which) { if (which === 0) this.ward = SPELLS.ward; else if (which === 2) this.swift = SPELLS.swift; else for (const e of [...this.foes]) if (e.hp > 0 && (!ENEMIES[e.k].fly || e.k === 'v')) { e.sh = 0; this.strike(e, SPELLS.storm * (e.k === 'v' ? 3 : 1)); } this.event({ k: 'cast', which }); }
   working(at) { let n = 0; for (const d of this.dwarves) if (d.at === at && d.busy <= 0) n += DWARVES.work[d.stars[at]]; return n * (1 + .25 * this.has('inside', 'tea')) * (this.swift > 0 ? SPELLS.swiftTimes : 1) * (this.tonight.coffee ? SHOP.coffee.speed : 1); }
   learn(d, secs) { const at = d.at; if (d.stars[at] >= 3) return; d.xp[at] += secs; if (d.xp[at] >= DWARVES.learn[d.stars[at]]) { d.xp[at] = 0; d.stars[at]++; this.event({ k: 'star', at }); } }
   train(secs) { for (const d of this.dwarves) this.learn(d, secs); }
@@ -160,16 +160,16 @@ export class World {
 
   /* harm */
   damage(part, n, why) {
-    if (this.over || this.ward > 0 || this.braced[part] > 0) return; if (this.practice) { this.hp[part] = Math.max(8, this.hp[part] - n); return; }
+    if (this.over || this.braced[part] > 0 || (this.ward > 0 && why === 'v')) return; if (this.practice) { this.hp[part] = Math.max(8, this.hp[part] - n); return; }
     n *= SHOP.plate.takes ** this.plates[part] * (why === 'b' && this.tonight.nets ? SHOP.nets.takes : 1); const took = Math.min(n, this.hp[part]); hurtNote(this, part, why, took); this.hurt[part] += took; this.causes[why] = (this.causes[why] || 0) + took; this.hp[part] -= took;
     if (this.hp[part] <= 0) { this.over = { won: false, part, why, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round), left: Math.max(0, Math.round(NIGHTS.seconds - this.t)), ...this.sums() }; this.phase = 'over'; }
   }
-  wound(s, n) { if (this.down[s] > 0 || this.ward > 0) return; this.crew[s] -= n * .5 ** this.has(s, 'hide') * (this.tonight.supper ? SHOP.supper.takes : 1); if (this.crew[s] <= 0) { this.crew[s] = 0; this.down[s] = SHOOTER.downFor; this.event({ k: 'fell', who: s }); if (this.has(s === 'front' ? 'back' : 'front', 'wind')) this.braced[s === 'front' ? 2 : 0] = SHOOTER.downFor; } }
+  wound(s, n) { if (this.down[s] > 0) return; this.crew[s] -= n * .5 ** this.has(s, 'hide') * (this.tonight.supper ? SHOP.supper.takes : 1); if (this.crew[s] <= 0) { this.crew[s] = 0; this.down[s] = SHOOTER.downFor; this.event({ k: 'fell', who: s }); if (this.has(s === 'front' ? 'back' : 'front', 'wind')) this.braced[s === 'front' ? 2 : 0] = SHOOTER.downFor; } }
   covers(s) { return this.has(s, 'bond') > 0 && this.down[s === 'front' ? 'back' : 'front'] > 0 && !(this.down[s] > 0); }
   /* did that bite start a fire? */
-  spark(part, e) { if (this.ward > 0 || this.fires[part] > 0) return; if (Math.random() < (e.lit ? SPARKS.flaming : SPARKS[e.k] || 0) * (this.hp[part] < this.most / 2 ? SPARKS.damaged : 1)) { this.ignite(part); e.lit = false; } }
+  spark(part, e) { if (this.fires[part] > 0) return; if (Math.random() < (e.lit ? SPARKS.flaming : SPARKS[e.k] || 0) * (this.hp[part] < this.most / 2 ? SPARKS.damaged : 1)) { this.ignite(part); e.lit = false; } }
   ignite(part) {
-    if (this.ward > 0 || this.braced[part] > 0) return; if (this.fizzles > 0 && !(this.fires[part] > 0)) { this.fizzles--; this.event({ k: 'fizzle', part, left: this.fizzles }); return; }
+    if (this.braced[part] > 0) return; if (this.fizzles > 0 && !(this.fires[part] > 0)) { this.fizzles--; this.event({ k: 'fizzle', part, left: this.fizzles }); return; }
     this.fires[part] = Math.max(this.fires[part], FIRE.starts); this.event({ k: 'fire', part }); }
   sums() { const t = this.tally, keep = {}; for (const k of ['downfront', 'downback', 'grabfront', 'grabback', 'fix', 'pour', 'cast', 'charged', 'solved', 'used']) keep[k] = t[k] || 0; return { tally: keep, stash: [...this.stash], causes: Object.fromEntries(Object.entries(this.causes).map(([k, n]) => [k, Math.round(n)])), level: this.level }; }
   win() { this.phase = 'over'; this.over = { won: true, night: this.night, kills: this.kills, hurt: this.hurt.map(Math.round), ...this.sums() }; }
@@ -270,7 +270,7 @@ export class World {
     } else if (e.k === 'b') {
       if (e.st === 'in') { e.x += clamp(e.tx - e.x, -e.v * q, e.v * q); e.y += (215 - e.y) * q; if (Math.abs(e.x - e.tx) < 3) { e.st = 'hover'; e.b = rand(...K.hover); } }
       else if (e.st === 'hover') { e.y += (215 - e.y) * q * 3; if ((e.b -= q) <= 0) e.st = 'dive'; }
-      else if (e.st === 'dive') { e.y -= K.dive * q; if (e.y <= 140) { e.y = 140; this.event({ k: 'bite', w: e.id, part: 1 }); this.damage(1, K.bite, 'b'); if (!this.tonight.nets) this.spark(1, e); const have = this.stash.flatMap((n, k) => n > 0 ? [k] : []); if (this.open('steal') && !this.tonight.nets && have.length && Math.random() < .5) { e.got = pick(have); this.stash[e.got]--; e.st = 'flee'; this.event({ k: 'steal', l: e.got }); } else { e.st = 'rise'; e.tx = rand(-50, 50); } } }
+      else if (e.st === 'dive') { e.y -= K.dive * q; if (this.ward > 0 && e.y <= 190) { this.event({ k: 'dome', x: r1(e.x), y: 190 }); this.strike(e, 99); } else if (e.y <= 140) { e.y = 140; this.event({ k: 'bite', w: e.id, part: 1 }); this.damage(1, K.bite, 'b'); if (!this.tonight.nets) this.spark(1, e); const have = this.stash.flatMap((n, k) => n > 0 ? [k] : []); if (this.open('steal') && !this.tonight.nets && have.length && Math.random() < .5) { e.got = pick(have); this.stash[e.got]--; e.st = 'flee'; this.event({ k: 'steal', l: e.got }); } else { e.st = 'rise'; e.tx = rand(-50, 50); } } }
       else if (e.st === 'rise') { e.y += 170 * q; if (e.y > 210) { e.st = 'in'; } }
       else { e.x += (e.tx < 0 ? -1 : 1) * e.v * .8 * q; e.y += 26 * q; if (Math.abs(e.x) > 470) e.hp = 0; }
     } else if (e.k === 'i') {
@@ -279,7 +279,7 @@ export class World {
       else if ((e.b -= q) <= 0) { e.b = rand(...WISPS.every); const part = Math.random() < .5 ? 1 : side > 0 ? 2 : 0; this.throw('f', e, (part - 1) * 73, 72, 42, WISPS.flight, part); this.event({ k: 'throw', x: r1(e.x), y: r1(e.y) }); }
     } else {
       e.age += q; e.x += (Math.sin(e.age * .42) * 235 - e.x) * Math.min(1, q * 1.5); e.y += (174 + Math.sin(e.age * 1.3) * 14 - e.y) * Math.min(1, q * 1.5);
-      if ((e.b -= q) <= 0) { e.b = K.every * (e.hp < K.health / 2 ? .75 : 1); const part = e.x < -45 ? 0 : e.x > 45 ? 2 : 1; e.turn = (e.turn + 1) % 4; if (e.turn === 1) { this.spawn('b', side); this.spawn('b', -side); this.event({ k: 'call' }); } else if (e.turn === 3) this.ignite(part); else { this.event({ k: 'claw', part, x: r1(e.x), y: r1(e.y) }); this.damage(part, K.bite, 'v'); } }
+      if ((e.b -= q) <= 0) { e.b = K.every * (e.hp < K.health / 2 ? .75 : 1); const part = e.x < -45 ? 0 : e.x > 45 ? 2 : 1; e.turn = (e.turn + 1) % 4; if (e.turn === 1) { this.spawn('b', side); this.spawn('b', -side); this.event({ k: 'call' }); } else if (e.turn === 3) { if (!(this.ward > 0)) this.ignite(part); } else if (this.ward > 0) this.event({ k: 'dome', x: r1(e.x), y: r1(e.y) }); else { this.event({ k: 'claw', part, x: r1(e.x), y: r1(e.y) }); this.damage(part, K.bite, 'v'); } }
     }
   }
   archer(e, side, q) {
@@ -290,6 +290,7 @@ export class World {
   }
   flying(e, q) {
     e.age += q; const k = Math.min(1, e.age / e.flight); e.x = e.from[0] + (e.to[0] - e.from[0]) * k; e.y = e.from[1] + (e.to[1] - e.from[1]) * k + Math.sin(k * Math.PI) * e.over; if (k < 1) return; e.hp = 0;
+    if (this.ward > 0) { this.event({ k: 'dome', x: r1(e.x), y: r1(e.y) }); return; }      // fireballs and arrows burst on the ward
     if (e.k === 'f') { this.event({ k: 'splash', part: e.part, x: r1(e.x), y: r1(e.y) }); this.damage(e.part, WISPS.damage, 'fire'); if (this.phase === 'ride' && Math.random() < WISPS.lights) this.ignite(e.part); return; }
     if (this.down[e.part] > 0 || this.ward > 0) return; this.event({ k: 'arrow', who: e.part }); this.wound(e.part, ARCHERS.hurts);
   }

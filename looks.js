@@ -113,7 +113,7 @@ export function wagon(g, v) {
     for (let i = 0; i < 5; i++) { const k = (v.clock * .7 + i / 5) % 1; dot(g, `rgba(225,215,230,${.5 * (1 - k)})`, -k * 60 + Math.sin(i * 9) * 6, -134 - k * 74, 7 + k * 14); }
   }
   (v.fires || []).forEach((f, i) => { if (f > 0) flames(g, -73.4 + i * 73.4, -52, f / 9, v.clock + i); });
-  if (v.ward > 0) { g.globalAlpha = .22 + Math.sin(v.clock * 6) * .06; g.fillStyle = '#9fd4ff'; g.beginPath(); g.ellipse(0, -80, 168, 118, 0, 0, 7); g.fill(); g.globalAlpha = .9; g.strokeStyle = '#dff1ff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
+  if (v.ward > 0) { g.globalAlpha = .22 + Math.sin(v.clock * 6) * .06; g.fillStyle = '#9fd4ff'; g.beginPath(); g.ellipse(0, -36, 172, 168, 0, Math.PI, 0); g.closePath(); g.fill(); g.globalAlpha = .9; g.strokeStyle = '#dff1ff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
 }
 
 /* Bolts, splinters and sparks, drawn over everything else on the road. */

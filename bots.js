@@ -87,7 +87,7 @@ export class Bot {
     if (this.gems >= this.full && v.stash[1] >= BREW.herbs) { const spare = v.stash[1] >= v.limit(1) - 1, bubbled = [...v.foes.values()].filter(e => e.sh && e.hp > 0).length, k = low < 55 || bubbled > 2 ? 0 : hot > 4 || foes > 8 ? 2 : foes > 5 ? 1 : spare ? low < v.most * .9 ? 0 : 1 : -1; if (k >= 0) { inp.brew[k]++; this.gems = 0; } }
     // spells are cast when they will help
     if ((this.wanderT -= dt) <= 0) {
-      this.wanderT = .8; const boss = v.boss; if (v.charge && (foes > 8 || boss)) inp.casts[1]++; else if (v.charge && (low < 32 || (low < 60 && foes > 9))) inp.casts[0]++; else if (v.charge && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
+      this.wanderT = .8; const boss = v.boss; const list = [...v.foes.values()].filter(e => e.hp > 0), air = list.filter(e => ENEMIES[e.k].fly).length, ground = list.length - air; if (v.charge && (ground > 6 || boss)) inp.casts[1]++; else if (v.charge && !(v.ward > 0) && air > 4) inp.casts[0]++; else if (v.charge && (v.stash[0] > 6 || low < 60)) inp.casts[2]++;
       if (v.scent?.of === 2 && v.stash[2] <= v.limit(2) + 6) inp.buys++;
       const least = k => Math.min(v.ammo[0][k], v.ammo[1][k]); const lack = [...v.needs(0), ...v.needs(1)].find(k => v.canMake(k) && v.stash[0] >= FORGE.costs[k]); inp.make = lack ? lack : least(1) < 10 ? 1 : v.canMake(3) && v.stash[0] >= FORGE.costs[3] && least(3) < 20 ? 3 : least(1) < 24 ? 1 : v.canMake(2) && least(2) < 8 ? 2 : least(1) < 30 ? 1 : v.canMake(3) ? 3 : 1;
     }

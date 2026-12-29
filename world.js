@@ -28,6 +28,8 @@ export function cleanInput(i) {
 /* The damage of one bolt, worked out the same way on every screen. */
 /* Which shop item a vote picks. votes: front, back, inside, with -1 for none. Two alike win; otherwise the keeper decides, then the front. */
 export function elected(votes) { const v = votes.filter(n => n >= 0), two = v.find((n, i) => v.indexOf(n) !== i); return two ?? [votes[2], votes[0], votes[1]].find(n => n >= 0) ?? SAVE; }
+/* A spell that lasts has to be nearly over before it can be cast again */
+export const stillRunning = (k, ward, swift) => k === 0 ? ward > SPELLS.ward * SPELLS.again : k === 2 && swift > SPELLS.swift * SPELLS.again;
 export function boltDamage(kind, type, heavy, power = 1, haste = false, stone = false) { return BOW.damage[type] * (haste ? BREW.haste.damage : 1) * (stone ? SHOP.stone.damage : 1) * (type === 0 ? clamp(power, STAMINA.weakest, 1) : 1) * (1 + BOW.heavy * heavy) * (type === 0 ? ENEMIES[kind]?.basicTimes || 1 : 1); }
 
 export class World {
@@ -93,7 +95,7 @@ export class World {
       // spells: a moonstone or two fills in the next rune without the shooters
       for (let k = more(i.fills, was.fills, 3); k > 0; k--) if (this.open('spells') && this.charge < SPELLS.holds && this.stash[2] >= RUNES.fill) { this.stash[2] -= RUNES.fill; this.rune(null, this.recipe[this.gotRunes]); }
       helpNote(this, Math.min(this.stash[1] / BREW.burst | 0, more(i.bursts, was.bursts, 5)), Math.min(this.stash[2], more(i.buys, was.buys, 5))); this.stash[2] = Math.max(0, this.stash[2] - more(i.buys, was.buys, 5)); this.stash[1] = Math.max(0, this.stash[1] - BREW.burst * more(i.bursts, was.bursts, 5));
-      i.casts.forEach((n, k) => { if (n > was.casts[k] && this.charge > 0) { this.charge--; this.cast(k); } });
+      i.casts.forEach((n, k) => { if (n > was.casts[k] && this.charge > 0 && !stillRunning(k, this.ward, this.swift)) { this.charge--; this.cast(k); } });
     }
   }
   canMake(k) { return k === 1 || this.open(k === 2 ? 'ammo' : 'fireBolts'); }

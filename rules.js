@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 29;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 30;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -136,6 +136,7 @@ export const SPELLS = {
   about: ['Nothing can hurt the wagon for 8 seconds', 'Lightning strikes every enemy', 'Dwarf abilities charge three times as fast for 15 seconds'],
   holds: 2,               // charges at once. She picks the spell when she casts
   ward: 8, storm: 9, swift: 15, swiftTimes: 3,
+  again: .25,             // Ward and Swift hands cannot be cast again until only this much of them is left, so a stray tap wastes nothing
 };
 
 /* Charging a spell takes all three players. The recipe, new and random every time, shows only inside. The rune stones drift by

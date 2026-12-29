@@ -1,5 +1,6 @@
 // The runes bench. Spells: she calls the recipe's runes to the shooters, and picks a spell once it is charged. Forks: a small number puzzle for the safe road.
 import { SPELLS, RUNES } from './rules.js';
+import { stillRunning } from './world.js';
 import { INK, box, line, fit, rune } from './looks.js';
 import { play } from './sounds.js';
 
@@ -31,7 +32,7 @@ export function runesBench(root, input) {
   };
   modes.forEach(b => b.onclick = () => { mode = +b.dataset.mode; modes.forEach(o => o.setAttribute('aria-pressed', o === b)); });
   start.onclick = () => { if (view?.fork && view.stash[2] > 0) { input.light = view.fork.id; want = 'f'; play('grab', 2); } else play('no'); };
-  spells.forEach((b, i) => { b.innerHTML = `<b>${SPELLS.names[i]}</b><small>${SPELLS.about[i]}</small><em></em>`; b.onclick = () => { if (!view?.charge || performance.now() - castAt < 900) { if (!view?.charge) play('no'); return; } castAt = performance.now(); input.casts[i]++; }; });
+  spells.forEach((b, i) => { b.innerHTML = `<b>${SPELLS.names[i]}</b><small>${SPELLS.about[i]}</small><em></em><u></u>`; b.onclick = () => { if (!view?.charge || stillRunning(i, view.ward, view.swift)) { play('no'); return; } if (performance.now() - castAt < 1500) return; castAt = performance.now(); input.casts[i]++; }; });
   fill.textContent = `Fill it in: ${RUNES.fill} moonstones`; fill.onclick = () => { if (!view || view.callRune < 0 || view.stash[2] < RUNES.fill || performance.now() - filledAt < 600) { play('no'); return; } filledAt = performance.now(); input.fills++; play('grab', 2); };
   const cell = e => { if (!geo) return null; const b = cv.getBoundingClientRect(), c = Math.floor((e.clientX - b.left - geo.x) / geo.s), r = Math.floor((e.clientY - b.top - geo.y) / geo.s); return r >= 0 && c >= 0 && r < N && c < N ? [r, c] : null; };
   const paint = e => { const q = cell(e); if (!q || brush == null || done === key) return; if (marks[q[0]][q[1]] !== brush) { marks[q[0]][q[1]] = brush; play('mark'); check(); } };
@@ -43,7 +44,11 @@ export function runesBench(root, input) {
     draw(v) {
       view = v; const f = v.fork, now = want === 'f' && f?.lit && !(f.solved && performance.now() - solvedAt > 1500) ? 'f' + f.id : ''; if (now && now !== key) { key = now; if (!kept.has(now)) kept.set(now, { p: puzzle(), marks: Array.from({ length: N }, () => Array(N).fill(0)) }); ({ p, marks } = kept.get(now)); done = now[0] === 'f' && f.solved ? now : ''; }   // every unfinished puzzle is kept just as it was left
       play1.hidden = !now; wait.hidden = !!now; hint.hidden = !v.practice; buy.classList.toggle('ready', v.stash[2] > 0); if (!now) how.hidden = true; start.hidden = !f || f.lit; carry.hidden = !(f?.lit && !f.solved); book.hidden = !v.open('spells'); const rich = v.stash[2] > 0; start.classList.toggle('ready', rich);
-      const k = v.callRune, tell = v.charge ? 'Tap to cast' : 'Needs a charge'; spells.forEach(b => { b.classList.toggle('charged', v.charge > 0); if (b.lastChild.textContent !== tell) b.lastChild.textContent = tell; }); recipe.hidden = !v.open('spells') || !!now; fill.hidden = k < 0; fill.classList.toggle('ready', v.stash[2] >= RUNES.fill);
+      const k = v.callRune, tell = v.charge ? 'Tap to cast' : 'Needs a charge'; spells.forEach((b, i) => {
+        // a spell that is running says so on its own button, like the potions do
+        const left = [v.ward, 0, v.swift][i], on = left > 0, held = stillRunning(i, v.ward, v.swift), t = !on ? tell : `Working: ${Math.ceil(left)}s${v.charge && !held ? '. Tap to cast again' : ''}`, em = b.querySelector('em');
+        b.classList.toggle('charged', v.charge > 0 && !held); b.classList.toggle('running', on); if (em.textContent !== t) em.textContent = t; b.querySelector('u').style.width = on ? Math.min(1, left / [SPELLS.ward, 1, SPELLS.swift][i]) * 100 + '%' : '0';
+      }); recipe.hidden = !v.open('spells') || !!now; fill.hidden = k < 0; fill.classList.toggle('ready', v.stash[2] >= RUNES.fill);
       const ct = `${k >= 0 ? `Call out: ${RUNES.names[k]}` : 'Both spells are ready'}`; if (call.textContent !== ct) call.textContent = ct; const cc = root.querySelector('#chargecount'), cs = `Spells ready: ${v.charge} of ${SPELLS.holds}`; if (cc.textContent !== cs) cc.textContent = cs;
       if (!recipe.hidden) { const [g, w, h] = fit(rcv); if (w && h) { g.clearRect(0, 0, w, h); if (k >= 0) v.recipe.forEach((q, i) => { const x = w / 2 + (i - (v.recipe.length - 1) / 2) * h * 1.12, big = i === v.gotRunes, z = h / 58 * (big ? 1 + .05 * Math.sin(v.clock * 5) : .74); g.globalAlpha = i < v.gotRunes ? .45 : 1; rune(g, q, x, h / 2, z, big ? 1 : 0); g.globalAlpha = 1; if (i < v.gotRunes) { line(g, '#7be08a', h * .08, x - h * .16, h * .52, x - h * .03, h * .66); line(g, '#7be08a', h * .08, x - h * .03, h * .66, x + h * .2, h * .34); } if (i) line(g, '#8d7fa5', h * .035, x - h * .62, h * .5, x - h * .5, h * .5); }); } }
       const secs = f && !f.solved ? Math.max(0, Math.ceil(f.left)) : null;

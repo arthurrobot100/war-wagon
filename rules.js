@@ -1,6 +1,6 @@
 // Every number and difficulty setting lives here. Change the game by changing this file.
 
-export const VERSION = 28;   // go up by one whenever the game changes, here and in index.html
+export const VERSION = 29;   // go up by one whenever the game changes, here and in index.html
 
 export const SEATS = {
   front:  { name: 'Front crossbow',   short: 'Front',  colour: '#f2952e' },
@@ -102,8 +102,8 @@ export const BOW = {
 export const STAMINA = { shot: .1, rest: .7, refill: .8, tiresAt: .5, weakest: .25 };
 export const strength = e => e >= STAMINA.tiresAt ? 1 : STAMINA.weakest + (1 - STAMINA.weakest) * Math.max(0, e) / STAMINA.tiresAt;
 export const HOOK = { reload: .4, speed: 950, reach: 34 };   // only grabs loot, never uses a bolt
-/* A supply crate rolls the whole length of the road twice a night, past the front shooter first and then the back. Both can hook it, and every pull counts. */
-export const CRATE = { at: [16, 50], jitter: 3, startsAt: 420, speed: 60, pulls: 8, silver: 3, herbs: 1, moonstones: 1 };   // what is inside: the silver, and then either the herbs or the moonstone
+/* A supply crate rolls the whole length of the road twice a night, past the front shooter first and then the back. Each has a rope of his own to pull, so it only opens if they both do their half. */
+export const CRATE = { at: [16, 50], jitter: 3, startsAt: 420, speed: 60, pulls: 4, silver: 3, herbs: 1, moonstones: 1 };   // pulls: for each shooter. Inside: the silver, and then either the herbs or the moonstone
 /* Each shooter has a water pump for a quiet moment. It works on his own end first, then on the middle. */
 export const PUMP = { water: 2.1 };                 // how much fire it puts out each second
 export const DROPS = { silver: .56, herbs: .35, stays: 7 };   // the rest are moonstones
@@ -126,7 +126,7 @@ export const SHOOTER = { health: 100, bite: 9, direBite: 18, rock: 5, downFor: 9
 export const BREW = {
   gems: 22, herbs: 2, mend: 20,             // to every part, and it washes every bubble off
   burst: 2, bursts: 5,                      // herbs for one burst gem, which clears its whole row, and how many the board can hold
-  haste: { lasts: 9, reload: .6, pierce: 2, damage: 1.25 },   // each bolt passes through this many more enemies, on top of Needle points
+  haste: { lasts: 9, reload: .6, pierce: 2, damage: 1.25 },   // each bolt passes through this many more enemies. Only this potion can do it
   frost: { lasts: 8, slow: .55 },        // also puts out every fire
 };
 

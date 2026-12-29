@@ -60,7 +60,7 @@ export class View {
     }
     for (const id of this.foes.keys()) if (!here.has(id)) this.foes.delete(id);
     this.loot = list(s.l).slice(0, 60).filter(Array.isArray).map(([id, k, x, y, t]) => ({ id, k: clamp(num(k) | 0, 0, 2), x: num(x), y: num(y), t: num(t) })).filter(l => !(this.gone.get(l.id) > this.clock));
-    { const c = list(s.sup), was = this.crate; this.crate = c.length === 3 && s.ph === 'ride' ? { id: c[0], x: was?.id === c[0] ? was.x + (num(c[1]) - was.x) * .5 : num(c[1]), left: num(c[2]), shake: was?.shake || 0 } : null; } this.pumps = [0, 1].map(k => num(s.pu?.[k], -1));
+    { const c = list(s.sup), was = this.crate; this.crate = c.length === 4 && s.ph === 'ride' ? { id: c[0], x: was?.id === c[0] ? was.x + (num(c[1]) - was.x) * .5 : num(c[1]), left: [num(c[2]), num(c[3])], shake: was?.shake || 0 } : null; } this.pumps = [0, 1].map(k => num(s.pu?.[k], -1));
     this.rocks = list(s.rk).slice(0, 12).filter(Array.isArray).map(([id, x, v]) => { const was = this.rocks.find(r => r.id === id); return { id, x: was ? was.x + (num(x) - was.x) * .5 : num(x), v: num(v) }; }).filter(r => !(this.gone.get(r.id) > this.clock));
     for (const e of list(s.ev)) if (num(e.id) > this.lastEvent) { this.lastEvent = e.id; this.show(e); }
   }
@@ -70,7 +70,7 @@ export class View {
     if (e.k === 'cover') { if (e.who !== this.seat) this.cover(e.who === 'front' ? 'back' : 'front', clamp(num(e.s) | 0, 0, 3), false, strength(num(e.p, 1))); return; }
     if (e.k === 'rune') { if (e.who) { this.burst(x, y, 'spark', e.ok ? 12 : 5); this.number(x, y + 20, e.ok ? `${num(e.got)} of ${RUNES.length}` : 'Wrong rune!', e.ok ? '#ffd77a' : '#ff8a6a'); } if (!e.ok) this.shout = { text: 'Wrong rune! Start over', c: '#ff8a6a', t: 2.4 }; }
     if (e.k === 'charged') this.shout = { text: 'A spell is charged!', c: '#cfb8ff', t: 2.6 };
-    if (e.k === 'pull') { if (this.crate) this.crate.shake = 1; this.burst(x, 26, 'wood', 6); this.number(x, 62, e.left ? `${num(e.left)} to go` : 'Open!', '#ffd77a'); }
+    if (e.k === 'pull') { if (this.crate) this.crate.shake = 1; this.burst(x, 26, 'wood', 6); this.number(x, 62, e.left ? `${num(e.left)} to go` : 'Half done!', e.who === 'front' ? '#ffb45e' : '#8fc8ff'); }
     if (e.k === 'opened') { this.burst(x, 24, 'wood', 22); this.burst(x, 24, 'spark', 14); list(e.got).slice(0, 3).forEach((n, k) => { for (let i = 0; i < Math.min(6, num(n)); i++) this.flying.push({ k, x: x + (Math.random() - .5) * 50, y: 24 + Math.random() * 24, t: -i * .07 }); }); this.shout = { text: 'Supplies!', c: '#ffd77a', t: 2.2 }; }
     if (e.k === 'fizzle' && part !== null) this.puff(part, 'steam', 12); if (e.k === 'bought') this.bought = e.of === 'plate' ? `The ${['back', 'middle', 'front'][part ?? 1]} has armor plating!` : SHOP[e.of]?.done || '';
     if (e.k === 'bump' && part !== null) { this.jolt = 1; this.puff(part, 'dust', 9); } if (e.k === 'fix' && part !== null) this.puff(part, 'spark', 4); if ((e.k === 'douse' || e.k === 'out') && part !== null) this.puff(part, 'steam', e.k === 'out' ? 12 : 4);
@@ -90,7 +90,7 @@ export class View {
   fling(x) { this.flung.push({ x, y: 14, vx: Math.sign(x) * 210, vy: 250, t: 1.3, a: x / 14 }); this.burst(x, 10, 'dust', 6); }
   burst(x, y, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x, y, vx: (Math.random() - .5) * 170, vy: (Math.random() - .2) * 110, t: .5 }); }
   puff(part, k, n) { for (let i = 0; i < n; i++) this.puffs.push({ k, x: -73.4 + part * 73.4 + (Math.random() - .5) * 60, y: k === 'dust' ? 0 : 30 + Math.random() * 60, vx: (Math.random() - .5) * 90, vy: 20 + Math.random() * 60, t: .7 }); }
-  bolt(who, a, type, mine, power = 1) { this.crank[who] = .5; const s = who === 'front' ? 1 : -1; const v = BOW.boltSpeed * (type ? 1 : .72 + .28 * power); this.bolts.push({ who, type, mine, power, left: mine && type !== 3 ? 2 * this.has('pierce') + (this.haste > 0 ? BREW.haste.pierce : 0) : 0, done: [], x: s * (88 + Math.cos(a) * 30), y: 140 + Math.sin(a) * 30, vx: s * Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); }
+  bolt(who, a, type, mine, power = 1) { this.crank[who] = .5; const s = who === 'front' ? 1 : -1; const v = BOW.boltSpeed * (type ? 1 : .72 + .28 * power); this.bolts.push({ who, type, mine, power, left: mine && type !== 3 ? (this.haste > 0 ? BREW.haste.pierce : 0) : 0, done: [], x: s * (88 + Math.cos(a) * 30), y: 140 + Math.sin(a) * 30, vx: s * Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); }
   fire(a) {
     const type = this.phase === 'ride' ? this.loaded : 0; if (type) { this.ammo[this.mine][type]--; this.used.push([type, this.clock]); } const power = type ? 1 : strength(this.energy); this.power = power; if (!type && this.phase === 'ride') { this.energy = Math.max(0, this.energy - STAMINA.shot * BOW.string ** this.has('string') * (this.has('wind') ? .5 : 1)); this.tiredAt = this.clock; } this.bolt(this.seat, a, type, true, power);
     if (this.has('twin') && ++this.shot % 3 === 0) { this.bolt(this.seat, a + .1, type, true, power); this.bolt(this.seat, a - .1, type, true, power); }
@@ -141,7 +141,7 @@ export class View {
       const q = dt / 4; h.x += h.vx * q; h.y += h.vy * q; h.out -= HOOK.speed * q;
       for (const l of this.loot.filter(l => Math.hypot(h.x - l.x, h.y - l.y) < HOOK.reach * (all ? 1.8 : 1))) { this.report(input, l.id, 0); this.gone.set(l.id, this.clock + 2); this.loot = this.loot.filter(o => o !== l); this.hooked++; if (!all) { h.back = true; break; } }
       const k = this.rocks.find(r => Math.hypot(h.x - r.x, h.y - 16) < HOOK.reach + 6); if (k) { this.report(input, k.id, 0); this.gone.set(k.id, this.clock + 2); this.rocks = this.rocks.filter(r => r !== k); this.rocksHooked++; this.fling(k.x); this.news.push({ k: 'cleared' }); h.back = true; }
-      if (!h.back && this.crate && Math.hypot(h.x - this.crate.x, h.y - 18) < HOOK.reach + 8) { this.report(input, this.crate.id, 0); this.crate.shake = 1; this.cratePulls++; this.news.push({ k: 'yank', x: this.crate.x }); h.back = true; }
+      if (!h.back && this.crate?.left[this.mine] > 0 && Math.hypot(h.x - this.crate.x, h.y - 18) < HOOK.reach + 8) { this.report(input, this.crate.id, 0); this.crate.shake = 1; this.crate.left[this.mine]--; this.cratePulls++; this.news.push({ k: 'yank', x: this.crate.x }); h.back = true; }
       if (h.out <= 0 || h.y < 0) h.back = true;
     }
   }

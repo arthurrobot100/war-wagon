@@ -16,7 +16,7 @@ export function drawRoof(cv, view, seat) {
   g.save(); g.translate(0, -Math.abs(Math.sin(view.dist / 17)) * 1.4 - jolt / s); g.rotate(Math.sin(view.jolt * 8) * view.jolt * .025); wagon(g, view); g.restore();
   view.pumps.forEach((p, k) => { if (p >= 0) water(g, k, p, view.clock); });
   for (const e of view.foes.values()) if (e.hp > 0) foe(g, e);
-  if (view.crate) { g.save(); g.translate(0, 9); supplies(g, view.crate, view.clock); if (seat !== 'inside' && Math.sin(view.clock * 9) > -.2 && Math.abs(view.crate.x) > 70) { g.strokeStyle = '#ffd77a'; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(view.crate.x, -26, 38, 0, 7); g.stroke(); g.setLineDash([]); } g.restore(); }
+  if (view.crate) { g.save(); g.translate(0, 9); supplies(g, view.crate, view.clock); if (seat !== 'inside' && view.crate.left[view.mine] > 0 && Math.sin(view.clock * 9) > -.2 && Math.abs(view.crate.x) > 70) { g.strokeStyle = '#ffd77a'; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(view.crate.x, -26, 38, 0, 7); g.stroke(); g.setLineDash([]); } g.restore(); }
   for (const r of view.rocks) { boulder(g, r.x, 16, (r.x > 0 ? 0 : 1) * r.x / 17 + r.id, 1); if (seat !== 'inside' && Math.sin(view.clock * 9) > -.2) { g.strokeStyle = '#ffd77a'; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(r.x, -16, 28, 0, 7); g.stroke(); g.setLineDash([]); } }
   for (const f of view.flung) boulder(g, f.x, f.y, f.a, 1);
   if (seat !== 'inside') {      // whoever is inside must not see them, even when peeking: the shooters have to say what is out there
@@ -36,7 +36,7 @@ export function crossbowControls(cv, seat, input, view, on) {
   const aim = e => { const [x, y] = spot(e); input.aim = Math.min(BOW.highest, Math.max(BOW.lowest, turn(y - 140, (x - side * 88) * side))); };
   const runeAt = ([x, y]) => view.sky.filter(u => u.x * side > 0).map(u => [Math.hypot(x - u.x, y - u.y), u.id]).sort((a, b) => a[0] - b[0]).filter(q => q[0] < 36)[0]?.[1] || 0;
   const clear = x => ![...view.foes.values()].some(e => e.hp > 0 && Math.abs(e.x - x) < 45);
-  const onLoot = ([x, y]) => (view.crate && Math.hypot(x - view.crate.x, y - 18) < 36 && clear(x)) || view.rocks.some(r => Math.hypot(x - r.x, y - 16) < 30) || view.loot.some(l => Math.hypot(x - l.x, y - l.y) < 30) && ![...view.foes.values()].some(e => e.hp > 0 && Math.abs(e.x - x) < 45 && Math.abs(e.y + 24 - y) < 48);
+  const onLoot = ([x, y]) => (view.crate?.left[view.mine] > 0 && Math.hypot(x - view.crate.x, y - 18) < 36 && clear(x)) || view.rocks.some(r => Math.hypot(x - r.x, y - 16) < 30) || view.loot.some(l => Math.hypot(x - l.x, y - l.y) < 30) && ![...view.foes.values()].some(e => e.hp > 0 && Math.abs(e.x - x) < 45 && Math.abs(e.y + 24 - y) < 48);
   cv.onpointermove = aim; cv.oncontextmenu = e => e.preventDefault(); cv.onmousedown = e => { if (e.button) e.preventDefault(); };
   cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} aim(e); const p = spot(e), stone = e.button || e.pointerType === 'touch' ? runeAt(p) : 0; if (stone) want = [...p, stone]; else if (e.button || onLoot(p)) want = p; else { held = true; tapped = true; } };
   cv.onpointerup = cv.onpointercancel = e => { if (!e.buttons) held = false; };

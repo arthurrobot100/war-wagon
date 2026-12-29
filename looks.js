@@ -164,13 +164,14 @@ export function rune(g, k, x, y, s = 1, glow = 1) {
   else { g.rotate(.6); g.fillStyle = c; g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(11, -2, 0, 9); g.quadraticCurveTo(-11, -2, 0, -12); g.fill(); line(g, '#2c6b3a', 2, 0, -6, 0, 12); }
   g.restore();
 }
-/* the supply crate, on its own little wheels, with a mark for every pull it still needs */
+/* the supply crate, on its own little wheels, with a mark for every pull. They turn green once done */
 export function supplies(g, c, t) {
   g.save(); g.translate(c.x + Math.sin(t * 60) * c.shake * 3, 0); g.rotate(Math.sin(t * 47) * c.shake * .07);
   for (const x of [-15, 15]) { dot(g, INK, x, -5, 7.5); dot(g, '#b98a55', x, -5, 5); }
   box(g, INK, -26, -44, 52, 38, 4); box(g, '#c08a4a', -23.5, -41.5, 47, 33, 2); for (const y of [-31, -20]) line(g, '#8a5f30', 2, -23, y, 23, y); line(g, '#e0ab66', 5, -20, -12, 20, -38); g.strokeStyle = '#8a5f30'; g.lineWidth = 3; g.strokeRect(-22, -40, 44, 30);
   box(g, INK, -8, -32, 16, 14, 3); dot(g, '#ffd77a', 0, -25, 4.5); g.restore();
-  for (let i = 0; i < c.left; i++) { const x = c.x + (i - (c.left - 1) / 2) * 8; dot(g, INK, x, -55, 4.2); dot(g, '#ffd77a', x, -55, 2.8); }
+  // a row of pulls for each shooter, in his own color: the back's on the left, the front's on the right
+  c.left.forEach((n, who) => { for (let i = 0; i < 4; i++) { const x = c.x + (who ? -7 - i * 9 : 7 + i * 9); dot(g, INK, x, -56, 4.6); dot(g, i < n ? who ? '#4a9ae0' : '#f2952e' : '#6fd07e', x, -56, 3.1); } });
 }
 /* water from a shooter's pump, falling on the fire below */
 export function water(g, seat, part, t) {

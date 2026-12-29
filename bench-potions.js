@@ -18,7 +18,7 @@ function burstMark(g, x, y, s, t) {
 export function potionsBench(root, input) {
   const cv = root.querySelector('canvas'), bar = root.querySelector('.fill i'), label = root.querySelector('.fill span'), pours = [...root.querySelectorAll('[data-pour]')];
   const about = [`+${BREW.mend} to every part, and washes off every bubble`, `Faster bolts that pierce ${BREW.haste.pierce} more enemies, for ${BREW.haste.lasts} seconds`, `Slows enemies for ${BREW.frost.lasts} seconds, and puts out every fire`];
-  pours.forEach((b, i) => { b.querySelector('small').textContent = about[i]; }); const need = () => BREW.gems - 6 * (view?.has('bottle') || 0);
+  pours.forEach((b, i) => { b.querySelector('small').textContent = about[i]; b.append(document.createElement('u')); }); const peak = [0, 0, 0]; const need = () => BREW.gems - 6 * (view?.has('bottle') || 0);
   let grid = [], charge = 0, busy = 0, next = null, picked = null, chain = 0, view = null, geo = null, last = 0, from = null, blasts = [];
   const at = (r, c) => grid[r]?.[c], make = (k, r, c) => ({ k, x: c, y: r, out: 0 });
   function runs() {
@@ -74,7 +74,11 @@ export function potionsBench(root, input) {
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const q = grid[r][c], e = Math.min(1, dt * 17); q.x += (c - q.x) * e; q.y += (r - q.y) * e; if (q.out) q.out = Math.max(.01, q.out - dt * 6); gemShape(g, q.k, ox + (q.x + .5) * s, oy + (q.y + .5) * s, s * .33 * (q.out || 1)); if (q.burst) burstMark(g, ox + (q.x + .5) * s, oy + (q.y + .5) * s, s * (q.out || 1) * (1 + .5 * (q.pop = Math.max(0, (q.pop || 0) - dt * 3))), t); }
       blasts = blasts.filter(b => (b.t -= dt * 3) > 0); for (const b of blasts) { g.globalAlpha = b.t; box(g, '#fff6d0', ox, oy + (b.r + .5 - .4 * b.t) * s, s * COLS, s * .8 * b.t); g.globalAlpha = 1; }
       g.restore();
-      const full = charge >= need(), herbs = v.stash[1] >= BREW.herbs; bar.style.width = charge / need() * 100 + '%'; const l = full ? herbs ? 'Ready: choose a potion' : `Ready, but needs ${BREW.herbs} herbs` : `${charge} of ${need()} gems`; if (label.textContent !== l) label.textContent = l; pours.forEach(b => b.classList.toggle('ready', full && herbs)); fresh.classList.toggle('ready', v.stash[2] > 0); const most = bursts() >= BREW.bursts, says = most ? 'Match a burst gem first' : `Burst gem: ${BREW.burst} herbs`; if (more.textContent !== says) more.textContent = says; more.classList.toggle('ready', !most && v.stash[1] >= BREW.burst + BREW.herbs);
+      const full = charge >= need(), herbs = v.stash[1] >= BREW.herbs; bar.style.width = charge / need() * 100 + '%'; const l = full ? herbs ? 'Ready: choose a potion' : `Ready, but needs ${BREW.herbs} herbs` : `${charge} of ${need()} gems`; if (label.textContent !== l) label.textContent = l; pours.forEach((b, i) => {
+        // a running potion says how long it has left, right on its own button
+        const left = i ? v.boosts[i - 1] : 0, on = left > 0; b.classList.toggle('ready', full && herbs); b.classList.toggle('running', on); peak[i] = on ? Math.max(peak[i], left) : 0;
+        const say = on ? `Working: ${Math.ceil(left)} seconds left` : about[i], small = b.querySelector('small'); if (small.textContent !== say) small.textContent = say; b.querySelector('u').style.width = on ? left / peak[i] * 100 + '%' : '0';
+      }); fresh.classList.toggle('ready', v.stash[2] > 0); const most = bursts() >= BREW.bursts, says = most ? 'Match a burst gem first' : `Burst gem: ${BREW.burst} herbs`; if (more.textContent !== says) more.textContent = says; more.classList.toggle('ready', !most && v.stash[1] >= BREW.burst + BREW.herbs);
     },
     get hint() { return `Swap two gems to line up three. Each potion uses ${BREW.herbs} herbs. Burst gems clear a whole row, and you can line some up for later`; }, status: () => charge / need(),
   };

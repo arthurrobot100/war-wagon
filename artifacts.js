@@ -4,7 +4,6 @@ export const ARTIFACTS = {
   // for the crossbows
   string:  { for: 'bow', name: 'Oiled string',    about: 'Your crossbow reloads 25% faster', most: 3 },
   head:    { for: 'bow', name: 'Heavy heads',     about: 'All your bolts do 50% more damage', most: 3 },
-  pierce:  { for: 'bow', name: 'Needle points',   about: 'Your bolts pass through two more enemies', most: 2 },
   twin:    { for: 'bow', name: 'Triple nock',     about: 'Every third shot fires three bolts', most: 1 },
   cold:    { for: 'bow', name: 'Winter quiver',   about: 'Your basic bolts slow what they hit', most: 1 },
   magnet:  { for: 'bow', name: 'Lodestone hook',  about: 'Your hook grabs everything it passes', most: 1 },

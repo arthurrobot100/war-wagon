@@ -223,11 +223,11 @@ export class World {
   }
   /* the supply crate: it comes from ahead, passes the whole wagon and is gone */
   supplies(dt) {
-    if (!this.crate) { if (this.crates.length && this.t > this.crates[0]) { this.crates.shift(); this.crate = { id: this.nextId++, x: CRATE.startsAt, left: CRATE.pulls }; this.event({ k: 'supply' }); } return; }
-    if ((this.crate.x -= CRATE.speed * dt) < -CRATE.startsAt) { this.event({ k: 'missed', left: this.crate.left }); this.crate = null; }
+    if (!this.crate) { if (this.crates.length && this.t > this.crates[0]) { this.crates.shift(); this.crate = { id: this.nextId++, x: CRATE.startsAt, left: BOWS.map(s => this.here[s] ? CRATE.pulls : 0) }; this.event({ k: 'supply' }); } return; }
+    if ((this.crate.x -= CRATE.speed * dt) < -CRATE.startsAt) { this.event({ k: 'missed', left: this.crate.left[0] + this.crate.left[1] }); this.crate = null; }
   }
   pull(seat) {
-    const c = this.crate; c.left--; this.event({ k: 'pull', who: seat, x: r1(c.x), left: c.left }); if (c.left > 0) return;
+    const c = this.crate, i = BOWS.indexOf(seat); if (!(c.left[i] > 0)) return; c.left[i]--; this.event({ k: 'pull', who: seat, x: r1(c.x), left: c.left[i] }); if (c.left.some(n => n > 0)) return;
     const herbs = Math.random() < .5, got = [CRATE.silver, herbs ? CRATE.herbs : 0, herbs ? 0 : CRATE.moonstones]; got.forEach((n, k) => { this.stash[k] += n; }); this.crate = null; this.event({ k: 'opened', x: r1(c.x), got });
   }
   /* which fire a shooter's pump reaches: his own end, or the middle once that is out. -1 for none */
@@ -356,7 +356,7 @@ export class World {
       ph: this.phase, pz: this.paused ? 1 : 0, p: this.practice ? 1 : 0, d: r1(this.dist), hp: this.hp.map(r1), mx: this.most, aim: [this.aim.front, this.aim.back], n: this.night, lv: this.level, nt: r1(this.t), st: r1(this.storyT), ar: ALL.map(s => this.arts[s]),
       e: this.foes.map(e => [e.id, e.k, r1(e.x), r1(e.y), e.hp > 0 ? Math.max(.1, r1(e.hp)) : 0, (e.st === 'bite' || e.st === 'dive' ? 1 : 0) + (e.chill > 0 ? 2 : 0) + (e.got != null ? 4 : 0) + (e.lit ? 8 : 0) + (e.st === 'draw' ? 16 : 0), ENEMIES[e.k].fly || (e.k === 's' && e.st !== 'run') ? 0 : Math.round(e.v * (this.frost > 0 ? BREW.frost.slow : 1) * (e.chill > 0 ? e.slow ?? .5 : 1)), e.sh || 0]),
       l: this.loot.map(l => [l.id, l.k, r1(l.x), l.y, r1(l.t)]), rk: this.rocks.map(r => [r.id, r1(r.x), r.v]), s: this.stash, am: [this.ammo.front, this.ammo.back], fi: this.fires.map(r1), pk: this.pack ? this.pack.side : 0, sc: this.scent ? [this.scent.of, r1(this.scent.left), this.scent.side, this.scentSize()] : null,
-      dw: this.dwarves.map(d => [d.id, d.trade, d.at, d.slot, r1(Math.max(0, d.busy)), ...d.stars, ...d.xp.map((x, k) => d.stars[k] >= 3 ? 1 : Math.round(x / DWARVES.learn[d.stars[k]] * 100) / 100)]), ab: this.able.map(n => Math.round(n * 1000) / 1000), br: this.braced.map(r1), pl: this.plates, fz: this.fizzles, sup: this.crate ? [this.crate.id, r1(this.crate.x), this.crate.left] : null, pu: BOWS.map(s => this.pumpsAt(s)), kp: this.kept, tn: this.tonight, en: BOWS.map(s => Math.round(this.energy[s] * 100) / 100), cr: [this.crew.front, this.crew.back].map(Math.round), dn: [r1(this.down.front), r1(this.down.back)],
+      dw: this.dwarves.map(d => [d.id, d.trade, d.at, d.slot, r1(Math.max(0, d.busy)), ...d.stars, ...d.xp.map((x, k) => d.stars[k] >= 3 ? 1 : Math.round(x / DWARVES.learn[d.stars[k]] * 100) / 100)]), ab: this.able.map(n => Math.round(n * 1000) / 1000), br: this.braced.map(r1), pl: this.plates, fz: this.fizzles, sup: this.crate ? [this.crate.id, r1(this.crate.x), ...this.crate.left] : null, pu: BOWS.map(s => this.pumpsAt(s)), kp: this.kept, tn: this.tonight, en: BOWS.map(s => Math.round(this.energy[s] * 100) / 100), cr: [this.crew.front, this.crew.back].map(Math.round), dn: [r1(this.down.front), r1(this.down.back)],
       bo: [r1(this.haste), r1(this.frost), r1(this.ward), r1(this.swift)], fk: this.fork ? [this.fork.id, this.fork.lit ? 1 : 0, this.fork.solved ? 1 : 0, r1(T.choiceAt - this.t)] : null, rd: [this.road, r1(this.roadT)], rn: this.sky.map(u => [u.id, u.k, r1(u.x), r1(u.y)]), rc: [...this.recipe, this.gotRunes], ch: this.charge,
       rs: this.phase === 'rest' ? { t: Math.ceil(Math.max(0, Math.min(this.restT, this.goT ?? 99))), rd: ALL.map(s => this.ready[s] ? 1 : 0), of: ALL.map(s => this.offers[s]), got: ALL.map(s => this.chosen[s] ?? -1), job: ALL.map(s => this.jobs[s] ?? -1), sh: [this.shop.part, this.shop.dwarf, this.spare(), this.shop.items] } : null, over: this.over, ev: this.events.map(({ at, ...e }) => e), seats,
     };

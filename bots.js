@@ -10,7 +10,7 @@ export const SKILLS = [
   { name: 'Steady', react: .38, wobble: .05, pause: .28, taps: 3.7, gems: .88, rune: 29, turn: 6 },
   { name: 'Sharpshooters', react: .28, wobble: .036, pause: .16, taps: 4.2, gems: 1.05, rune: 24, turn: 7 },
 ];
-const LIKES = { bow: ['string', 'head', 'pierce', 'twin', 'cold', 'wind'], keeper: ['tea', 'hammer', 'bands', 'recruit', 'whet', 'bottle'] };
+const LIKES = { bow: ['string', 'head', 'twin', 'cold', 'wind'], keeper: ['tea', 'hammer', 'bands', 'recruit', 'whet', 'bottle'] };
 const noise = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
 
 export class Bot {
@@ -52,7 +52,7 @@ export class Bot {
     const near = [...v.foes.values()].filter(e => e.hp > 0 && !ENEMIES[e.k].fly && Math.sign(e.x) === this.side && Math.abs(e.x) < 235).length;
     inp.pump = wet >= 0 && !near && !(this.mark && (this.mark.st === 'dive' || this.worth(this.mark) < 170)) ? 1 : 0; if (inp.pump) return;      // a quiet moment and a fire: man the pump
     if (this.hookReady <= 0 && !v.hook) {
-      const c = v.crate; if (c && c.x * this.side > 75 && Math.abs(c.x) < 380 && near < 3 && Math.random() < dt * 2.4) { v.throwHook(c.x - 14 + noise() * 12, 18 + noise() * 8); this.hookReady = HOOK.reload + .5; this.ready = Math.max(this.ready, .3); return; }
+      const c = v.crate; if (c && c.left[v.mine] > 0 && c.x * this.side > 75 && Math.abs(c.x) < 380 && near < 3 && Math.random() < dt * 2.4) { v.throwHook(c.x - 14 + noise() * 12, 18 + noise() * 8); this.hookReady = HOOK.reload + .5; this.ready = Math.max(this.ready, .3); return; }
       const stone = near < 3 && v.sky.find(u => u.k === v.callRune && u.x * this.side > 130 && Math.abs(u.x) < 365); if (stone && Math.random() < dt * 1.1) { v.throwHook(stone.x, stone.y, stone.id); this.hookReady = HOOK.reload + .6; this.ready = Math.max(this.ready, .3); return; }
       const rock = v.rocks.find(r => Math.sign(r.x) === this.side && Math.abs(r.x) < 370 && Math.abs(r.x) > 150), loot = near < 4 && v.loot.find(l => Math.sign(l.x) === this.side && Math.abs(l.x) < 370);
       if (rock && Math.random() < dt * 3.2) { const x = rock.x - Math.sign(rock.x) * rock.v * .22; v.throwHook(x + noise() * 14, 16 + noise() * 10); this.hookReady = HOOK.reload + .45; this.ready = Math.max(this.ready, .3); }
